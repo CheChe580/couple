@@ -70,6 +70,23 @@
     </div>
   </div>
 
+  <!-- 「想你了」通知置頂橫幅 -->
+  <div id="missYouBanner" class="fixed top-3 left-3 right-3 max-w-md mx-auto z-50 hidden">
+    <div class="bg-gradient-to-r from-pink-500 via-rose-500 to-orange-400 text-white rounded-3xl p-4 shadow-2xl border-2 border-white animate-pop-alert flex items-center justify-between gap-3">
+      <div class="flex items-center gap-3 min-w-0">
+        <span class="text-3xl animate-bounce shrink-0" id="missYouBannerEmoji">💖</span>
+        <div class="min-w-0">
+          <p class="text-[11px] font-bold opacity-90" id="missYouBannerMeta">剛剛傳來想念</p>
+          <p class="text-sm font-black truncate" id="missYouBannerTitle">好想你喔！</p>
+        </div>
+      </div>
+      <button onclick="dismissMissYouBanner()"
+        class="px-3.5 py-2 rounded-2xl bg-white text-rose-600 text-xs font-black shadow-xs active:scale-95 transition shrink-0">
+        抱抱收到
+      </button>
+    </div>
+  </div>
+
   <!-- 到點提醒置頂橫幅 -->
   <div id="alarmBanner" class="fixed top-3 left-3 right-3 max-w-md mx-auto z-50 hidden">
     <div class="bg-gradient-to-r from-rose-500 to-amber-500 text-white rounded-3xl p-4 shadow-2xl border-2 border-white animate-pop-alert flex items-center justify-between gap-3">
@@ -88,7 +105,7 @@
   </div>
 
   <!-- 頂部導覽列 -->
-  <header class="sticky top-0 z-30 bg-[#FFF9F5]/90 backdrop-blur-md px-3.5 pt-3.5 pb-2.5 flex items-center justify-between border-b border-rose-100/70 gap-1">
+  <header class="sticky top-0 z-30 bg-[#FFF9F5]/90 backdrop-blur-md px-3 pt-3 pb-2.5 flex items-center justify-between border-b border-rose-100/70 gap-1">
     <div class="flex items-center gap-1.5 min-w-0">
       <span class="text-2xl shrink-0">🧸</span>
       <div class="min-w-0">
@@ -97,6 +114,10 @@
       </div>
     </div>
     <div class="flex items-center gap-1 shrink-0">
+      <button onclick="manualRefreshApp()" id="refreshBtn" title="重新同步與重整畫面"
+        class="px-2 py-1.5 rounded-full text-[11px] font-bold bg-white border border-rose-200 text-rose-600 shadow-xs active:scale-95 transition">
+        🔄
+      </button>
       <button onclick="openSyncModal()" id="cloudSyncBtn"
         class="px-2 py-1.5 rounded-full text-[11px] font-bold bg-white border border-stone-200 text-stone-500 shadow-xs active:scale-95 transition flex items-center gap-1">
         <span id="syncDot" class="w-2 h-2 rounded-full bg-stone-300 inline-block"></span>
@@ -109,7 +130,7 @@
       <button onclick="togglePerspective()" id="perspectiveBtn"
         class="flex items-center gap-1 px-2 py-1.5 rounded-full text-[11px] font-bold bg-white border border-rose-200 text-rose-600 shadow-xs active:scale-95 transition">
         <span id="roleAvatarSlot"></span>
-        <span id="roleLabel" class="max-w-[54px] truncate">我</span>
+        <span id="roleLabel" class="max-w-[48px] truncate">我</span>
       </button>
     </div>
   </header>
@@ -195,12 +216,21 @@
         <div id="memoList" class="space-y-2"></div>
       </div>
 
-      <!-- 雙人即時狀態燈號 -->
+      <!-- 雙人即時狀態燈號 ＋ 一鍵想你了通知 -->
       <div class="bg-white rounded-3xl p-4 border border-rose-100 soft-shadow space-y-3">
-        <div class="flex items-center justify-between">
-          <h2 class="text-sm font-black text-stone-800">🟢 雙人即時狀態同步</h2>
-          <span class="text-[11px] text-stone-400">點擊下方切換狀態</span>
+        <div class="flex items-center justify-between gap-2">
+          <div>
+            <h2 class="text-sm font-black text-stone-800">🟢 雙人即時狀態同步</h2>
+            <p class="text-[10px] text-rose-400 font-bold mt-0.5" id="missCountText">今天已互傳想念 0 次</p>
+          </div>
+          <button onclick="sendMissYouPing('💖', '好想你喔', '想你了')" id="missYouMainBtn"
+            class="px-3.5 py-2 rounded-2xl bg-gradient-to-r from-rose-500 to-pink-500 text-white text-xs font-black shadow-sm active:scale-95 transition shrink-0">
+            💖 想你了
+          </button>
         </div>
+
+        <!-- 快速心情傳訊列 -->
+        <div class="flex gap-1.5 overflow-x-auto hide-scrollbar" id="missMoodList"></div>
 
         <div class="grid grid-cols-2 gap-2.5">
           <!-- 我 -->
@@ -232,12 +262,23 @@
         <div class="flex gap-2 overflow-x-auto hide-scrollbar pt-1" id="statusQuickList"></div>
       </div>
 
-      <!-- 每日一問（默契解鎖） -->
+      <!-- 每日一問（題庫換題＋自訂題目＋盲測解鎖＋默契回顧） -->
       <div class="bg-white rounded-3xl p-4 border border-amber-100 soft-shadow space-y-3">
-        <div class="flex items-center justify-between">
-          <span class="px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-700 text-[11px] font-black">💌 每日一問 · 雙方填寫解鎖</span>
-          <span class="text-[11px] text-stone-400" id="qaUnlockStatus">待解鎖</span>
+        <div class="flex items-center justify-between gap-1.5">
+          <span class="px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-700 text-[11px] font-black truncate">💌 每日一問 · 雙方填寫解鎖</span>
+          <div class="flex items-center gap-1 shrink-0">
+            <button onclick="switchQaQuestion()"
+              class="px-2 py-1 rounded-lg bg-amber-50 hover:bg-amber-100 text-amber-700 text-[10px] font-black active:scale-95 transition">
+              🔀 換一題
+            </button>
+            <button onclick="openCustomQaModal()"
+              class="px-2 py-1 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-600 text-[10px] font-black active:scale-95 transition">
+              ＋ 出題
+            </button>
+            <span class="text-[10px] text-stone-400 ml-0.5" id="qaUnlockStatus">待解鎖</span>
+          </div>
         </div>
+
         <p class="text-sm font-black text-stone-800" id="qaQuestion">「如果這個週末可以瞬間移動，你最想帶對方去哪裡？」</p>
 
         <div id="qaInputBox" class="flex gap-2">
@@ -256,6 +297,19 @@
             <span id="qaPartnerLabel" class="font-bold text-rose-600 shrink-0"></span>
             <span id="qaPartnerAns" class="text-stone-700"></span>
           </div>
+          <button onclick="switchQaQuestion(true)"
+            class="w-full py-2 rounded-xl bg-amber-50 text-amber-700 text-[11px] font-black active:scale-95 transition">
+            已存進默契回顧 · 點此抽下一題 ›
+          </button>
+        </div>
+
+        <!-- 歷史默契回顧摺疊區 -->
+        <div class="pt-2 border-t border-stone-100">
+          <button onclick="toggleQaHistory()" class="w-full flex items-center justify-between text-[11px] font-bold text-stone-500">
+            <span id="qaHistoryToggleLabel">📖 歷史默契回顧（0 則）</span>
+            <span>展開 / 收合</span>
+          </button>
+          <div id="qaHistoryList" class="mt-2 space-y-2 hidden max-h-48 overflow-y-auto"></div>
         </div>
       </div>
     </section>
@@ -462,7 +516,7 @@
         <button onclick="closeSyncModal()" class="text-stone-400 text-lg font-bold">✕</button>
       </div>
       <p class="text-xs text-stone-500 leading-relaxed">
-        只要你與另一半在各自手機輸入一模一樣的<strong class="text-rose-500">「專屬配對碼」</strong>，雙方的狀態、備忘錄、紀念日、課表、記帳與兌換券就會在 1 秒內自動同步！
+        只要你與另一半在各自手機輸入一模一樣的<strong class="text-rose-500">「專屬配對碼」</strong>，雙方的狀態、想你了提醒、每日一問、備忘錄、紀念日、課表、記帳與兌換券就會自動同步！
       </p>
       <div class="space-y-2">
         <label class="text-[11px] font-bold text-stone-500 block">專屬情侶配對碼（建議英文＋數字）：</label>
@@ -519,6 +573,23 @@
       <button onclick="saveMemoItem()"
         class="w-full py-3 rounded-2xl bg-amber-500 text-white text-xs font-black shadow-md active:scale-95 transition">
         儲存並開啟時間提醒
+      </button>
+    </div>
+  </div>
+
+  <!-- ==================== 彈窗 0.8：新增每日一問自訂題目 ==================== -->
+  <div id="customQaModal" class="fixed inset-0 z-50 bg-black/45 backdrop-blur-xs hidden items-end sm:items-center justify-center p-4">
+    <div class="bg-white w-full max-w-md rounded-3xl p-5 space-y-4 shadow-xl">
+      <div class="flex items-center justify-between">
+        <h3 class="text-base font-black text-stone-800">💌 新增每日一問題目</h3>
+        <button onclick="closeCustomQaModal()" class="text-stone-400 text-lg font-bold">✕</button>
+      </div>
+      <p class="text-xs text-stone-500">出一個想問對方的問題，儲存後會立刻切換成這題並加入題庫！</p>
+      <input id="customQaInput" type="text" placeholder="例如：如果中樂透第一件事想一起做什麼？"
+        class="w-full text-xs px-3.5 py-2.5 rounded-xl bg-stone-50 border border-amber-200 font-bold focus:outline-none focus:border-amber-400" />
+      <button onclick="saveCustomQaQuestion()"
+        class="w-full py-3 rounded-2xl bg-amber-500 text-white text-xs font-black shadow-md active:scale-95 transition">
+        加入題庫並立刻發問
       </button>
     </div>
   </div>
@@ -726,8 +797,7 @@
 
   <script>
     // ==================== 版本號與自動更新檢查 ====================
-    // 每次更新 GitHub 上的 index.html 時，修改此版本字串即可通知另一端更新
-    const APP_VERSION = "2026.12.03.1";
+    const APP_VERSION = "2026.12.03.2";
     const SEEN_VERSION_KEY = "ourspace_seen_app_version";
     let pendingRemoteVersion = null;
 
@@ -747,6 +817,7 @@
     }
 
     async function applyAppUpdate() {
+      saveState(true);
       try {
         if ("caches" in window) {
           const keys = await caches.keys();
@@ -793,6 +864,8 @@
     let currentPairCode = localStorage.getItem(PAIR_CODE_STORAGE_KEY) || "";
     let unsubscribeSnapshot = null;
     let isApplyingRemoteUpdate = false;
+    let lastLocalUpdatedAt = Number(localStorage.getItem("ourspace_last_updated_at") || 0);
+    let lastSeenMissPingId = Number(localStorage.getItem("ourspace_seen_miss_ping_id") || 0);
 
     // ==================== 全域狀態與初始化 ====================
     const NOW_DATE = new Date();
@@ -823,6 +896,17 @@
     const WEEKDAY_NAMES = ['', '週一', '週二', '週三', '週四', '週五', '週六', '週日'];
     const WHEEL_COLORS = ['#FDA4AF', '#FDE68A', '#BAE6FD', '#FBCFE8', '#FED7AA', '#A7F3D0', '#DDD6FE', '#FECDD3'];
 
+    const DEFAULT_QA_BANK = [
+      '如果這個週末可以瞬間移動，你最想帶對方去哪裡？',
+      '我們第一次見面或印象最深的一刻是什麼？',
+      '如果可以一起養一隻寵物，你最想養什麼？',
+      '最近有什麼小事讓你覺得「有你真好」？',
+      '下次一起去旅行，你最想吃什麼或玩什麼？',
+      '如果今天不用上課／上班，你最想怎麼度過一整天？',
+      '你覺得我們相處最有默契的瞬間是什麼？',
+      '最近最想對對方說的一句話是什麼？'
+    ];
+
     const defaultState = {
       role: localStorage.getItem(LOCAL_ROLE_STORAGE_KEY) || 'me',
       profiles: {
@@ -833,13 +917,22 @@
         me: { emoji: '📚', text: '認真上課中', note: '下課一起吃飯嗎？', time: '剛剛' },
         partner: { emoji: '🥺', text: '好想你喔', note: '今天有點累想抱抱', time: '5分鐘前' }
       },
+      missYou: {
+        lastPing: null, // { id, from, emoji, text, timeStr }
+        dateStr: getLocalTodayStr(),
+        countToday: 0,
+        lastSentAt: { me: 0, partner: 0 }
+      },
       memos: [
         { id: 201, title: '晚上一起喝水＆吃維他命 💊', date: getLocalTodayStr(), time: '21:30', owner: 'our', done: false, alerted: false }
       ],
+      qaBank: [...DEFAULT_QA_BANK],
+      qaIndex: 0,
       qa: {
         me: '',
-        partner: '想去北海道看雪順便吃帝王蟹！'
+        partner: ''
       },
+      qaHistory: [],
       milestones: [
         { id: 1, emoji: '💖', title: '交往紀念日', date: formatDateOffset(-428), note: '從這天開始有你陪在身邊', pinned: true },
         { id: 2, emoji: '🌊', title: '第一次一起去淡水看夕陽', date: formatDateOffset(-365), note: '海風很大但手牽得很緊', pinned: false },
@@ -848,7 +941,7 @@
       ],
       milestoneFilter: 'all',
       calYear: TODAY.getFullYear(),
-      calMonth: TODAY.getMonth(), // 0-indexed (0~11)
+      calMonth: TODAY.getMonth(),
       selectedDateStr: getLocalTodayStr(),
       timetables: {
         me: [
@@ -881,50 +974,122 @@
       ]
     };
 
-    let appState = JSON.parse(localStorage.getItem('ourspace_merged_v1')) || defaultState;
-    appState.role = localStorage.getItem(LOCAL_ROLE_STORAGE_KEY) || appState.role || 'me';
-    if (!appState.profiles) appState.profiles = defaultState.profiles;
-    if (!appState.memos) appState.memos = defaultState.memos;
-    if (!appState.timetables) appState.timetables = defaultState.timetables;
-    if (!appState.foodOptions) appState.foodOptions = defaultState.foodOptions;
-    if (!appState.mealRecords) appState.mealRecords = defaultState.mealRecords;
-    if (typeof appState.calYear !== 'number') appState.calYear = TODAY.getFullYear();
-    if (typeof appState.calMonth !== 'number') appState.calMonth = TODAY.getMonth();
-    if (!appState.selectedDateStr) {
-      appState.selectedDateStr = typeof appState.selectedDay === 'number'
-        ? getDateKey(appState.calYear, appState.calMonth, appState.selectedDay)
-        : getLocalTodayStr();
-    }
-    // 遷移舊版 day 欄位至 date 欄位
-    if (Array.isArray(appState.events)) {
-      appState.events = appState.events.map(ev => {
+    // 安全合併：只用預設值填補缺少欄位，絕不覆蓋現有資料
+    function mergeWithDefaults(raw) {
+      const src = (raw && typeof raw === 'object') ? raw : {};
+      const merged = {
+        ...defaultState,
+        ...src,
+        role: localStorage.getItem(LOCAL_ROLE_STORAGE_KEY) || src.role || defaultState.role,
+        profiles: {
+          me: { ...defaultState.profiles.me, ...(src.profiles?.me || {}) },
+          partner: { ...defaultState.profiles.partner, ...(src.profiles?.partner || {}) }
+        },
+        status: {
+          me: { ...defaultState.status.me, ...(src.status?.me || {}) },
+          partner: { ...defaultState.status.partner, ...(src.status?.partner || {}) }
+        },
+        missYou: {
+          ...defaultState.missYou,
+          ...(src.missYou || {}),
+          lastSentAt: { ...defaultState.missYou.lastSentAt, ...(src.missYou?.lastSentAt || {}) }
+        },
+        qa: {
+          ...defaultState.qa,
+          ...(src.qa || {})
+        },
+        qaBank: Array.isArray(src.qaBank) && src.qaBank.length > 0 ? src.qaBank : [...DEFAULT_QA_BANK],
+        qaIndex: typeof src.qaIndex === 'number' ? src.qaIndex : 0,
+        qaHistory: Array.isArray(src.qaHistory) ? src.qaHistory : [],
+        memos: Array.isArray(src.memos) ? src.memos : [...defaultState.memos],
+        milestones: Array.isArray(src.milestones) && src.milestones.length > 0 ? src.milestones : [...defaultState.milestones],
+        timetables: {
+          me: Array.isArray(src.timetables?.me) ? src.timetables.me : [...defaultState.timetables.me],
+          partner: Array.isArray(src.timetables?.partner) ? src.timetables.partner : [...defaultState.timetables.partner]
+        },
+        events: Array.isArray(src.events) ? src.events : [...defaultState.events],
+        foodOptions: Array.isArray(src.foodOptions) && src.foodOptions.length > 0 ? src.foodOptions : [...defaultState.foodOptions],
+        mealRecords: Array.isArray(src.mealRecords) ? src.mealRecords : [...defaultState.mealRecords],
+        coupons: Array.isArray(src.coupons) ? src.coupons : [...defaultState.coupons]
+      };
+
+      if (typeof merged.calYear !== 'number') merged.calYear = TODAY.getFullYear();
+      if (typeof merged.calMonth !== 'number') merged.calMonth = TODAY.getMonth();
+      if (!merged.selectedDateStr) {
+        merged.selectedDateStr = typeof merged.selectedDay === 'number'
+          ? getDateKey(merged.calYear, merged.calMonth, merged.selectedDay)
+          : getLocalTodayStr();
+      }
+      merged.events = merged.events.map(ev => {
         if (!ev.date && typeof ev.day === 'number') {
-          return { ...ev, date: getDateKey(appState.calYear, appState.calMonth, ev.day) };
+          return { ...ev, date: getDateKey(merged.calYear, merged.calMonth, ev.day) };
         }
         return ev;
       });
-    } else {
-      appState.events = [];
+
+      const todayStr = getLocalTodayStr();
+      if (merged.missYou.dateStr !== todayStr) {
+        merged.missYou.dateStr = todayStr;
+        merged.missYou.countToday = 0;
+      }
+
+      return merged;
     }
+
+    let rawSaved = null;
+    try {
+      rawSaved = JSON.parse(localStorage.getItem('ourspace_merged_v1'));
+    } catch (e) {}
+    let appState = mergeWithDefaults(rawSaved);
 
     function getSharedPayload() {
       const { role, ...sharedData } = appState;
       return sharedData;
     }
 
-    function saveState() {
+    function saveState(skipCloud = false) {
       localStorage.setItem(LOCAL_ROLE_STORAGE_KEY, appState.role);
       localStorage.setItem('ourspace_merged_v1', JSON.stringify(appState));
+      lastLocalUpdatedAt = Date.now();
+      localStorage.setItem("ourspace_last_updated_at", String(lastLocalUpdatedAt));
 
-      if (db && currentPairCode && !isApplyingRemoteUpdate) {
+      if (!skipCloud && db && currentPairCode && !isApplyingRemoteUpdate) {
         db.collection("ourspace_couples").doc(currentPairCode).set({
           state: getSharedPayload(),
           appVersion: APP_VERSION,
-          updatedAt: Date.now()
+          updatedAt: lastLocalUpdatedAt
         }).catch(err => {
           console.error("[雲端同步寫入失敗]", err);
           updateSyncBadgeUI("error");
         });
+      }
+    }
+
+    function manualRefreshApp() {
+      const btn = document.getElementById("refreshBtn");
+      if (btn) btn.classList.add("animate-spin");
+      setTimeout(() => btn && btn.classList.remove("animate-spin"), 600);
+
+      if (db && currentPairCode) {
+        db.collection("ourspace_couples").doc(currentPairCode).get().then(doc => {
+          if (doc.exists && doc.data()?.state) {
+            isApplyingRemoteUpdate = true;
+            appState = mergeWithDefaults(doc.data().state);
+            lastLocalUpdatedAt = Number(doc.data().updatedAt || Date.now());
+            localStorage.setItem("ourspace_last_updated_at", String(lastLocalUpdatedAt));
+            localStorage.setItem('ourspace_merged_v1', JSON.stringify(appState));
+            refreshAllUI();
+            isApplyingRemoteUpdate = false;
+          } else {
+            refreshAllUI();
+          }
+          updateSyncBadgeUI("connected");
+        }).catch(() => {
+          refreshAllUI();
+          updateSyncBadgeUI("error");
+        });
+      } else {
+        refreshAllUI();
       }
     }
 
@@ -973,25 +1138,20 @@
         }
         if (!remoteDoc || !remoteDoc.state) return;
 
+        const remoteUpdatedAt = Number(remoteDoc.updatedAt || 0);
+        const mergedRemote = mergeWithDefaults(remoteDoc.state);
         const localSharedStr = JSON.stringify(getSharedPayload());
-        const remoteSharedStr = JSON.stringify(remoteDoc.state);
+        const remoteSharedStr = JSON.stringify(mergedRemote);
 
-        if (localSharedStr !== remoteSharedStr) {
+        // 僅在雲端資料較新或與本機不同時套用，避免舊快照覆蓋剛送出的修改
+        if (localSharedStr !== remoteSharedStr && remoteUpdatedAt >= lastLocalUpdatedAt - 500) {
           isApplyingRemoteUpdate = true;
-          const keepLocalRole = appState.role;
-          const keepCalYear = appState.calYear;
-          const keepCalMonth = appState.calMonth;
-          const keepSelectedDateStr = appState.selectedDateStr;
-          appState = {
-            ...remoteDoc.state,
-            role: keepLocalRole,
-            calYear: remoteDoc.state.calYear ?? keepCalYear,
-            calMonth: remoteDoc.state.calMonth ?? keepCalMonth,
-            selectedDateStr: remoteDoc.state.selectedDateStr ?? keepSelectedDateStr
-          };
-          if (!appState.memos) appState.memos = [];
+          appState = mergedRemote;
+          lastLocalUpdatedAt = Math.max(lastLocalUpdatedAt, remoteUpdatedAt);
+          localStorage.setItem("ourspace_last_updated_at", String(lastLocalUpdatedAt));
           localStorage.setItem('ourspace_merged_v1', JSON.stringify(appState));
           refreshAllUI();
+          checkIncomingMissPing();
           isApplyingRemoteUpdate = false;
         }
         updateSyncBadgeUI("connected");
@@ -1035,7 +1195,7 @@
       closeSyncModal();
     }
 
-    // ==================== 雙人定時備忘錄與到點提醒 ====================
+    // ==================== 音效與震動工具 ====================
     function playChimeSound() {
       try {
         const AudioCtx = window.AudioContext || window.webkitAudioContext;
@@ -1057,6 +1217,107 @@
       } catch (e) {}
     }
 
+    // ==================== 一鍵「想你了」通知＋防洗版＋次數統計 ====================
+    const MISS_MOODS = [
+      { emoji: '🥺', text: '好想你喔', label: '🥺 好想你' },
+      { emoji: '🫂', text: '求抱抱充電', label: '🫂 求抱抱' },
+      { emoji: '🍖', text: '餓了想一起吃飯', label: '🍖 餓了想吃' },
+      { emoji: '😴', text: '累了想聽聲音', label: '😴 累了求拍' }
+    ];
+
+    function renderMissYouControls() {
+      const todayStr = getLocalTodayStr();
+      if (appState.missYou.dateStr !== todayStr) {
+        appState.missYou.dateStr = todayStr;
+        appState.missYou.countToday = 0;
+      }
+      document.getElementById('missCountText').textContent = `今天已互傳想念 ${appState.missYou.countToday} 次`;
+
+      document.getElementById('missMoodList').innerHTML = MISS_MOODS.map(m => `
+        <button onclick="sendMissYouPing('${m.emoji}', '${m.text}', '${m.label}')"
+          class="shrink-0 px-2.5 py-1 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-600 text-[11px] font-bold border border-rose-100 active:scale-95 transition">
+          ${m.label}
+        </button>
+      `).join('');
+    }
+
+    function sendMissYouPing(emoji, text, label) {
+      const senderRole = appState.role;
+      const nowMs = Date.now();
+      const lastSent = Number(appState.missYou.lastSentAt?.[senderRole] || 0);
+      if (nowMs - lastSent < 30000) {
+        const secLeft = Math.ceil((30000 - (nowMs - lastSent)) / 1000);
+        alert(`剛傳過想念囉！再等 ${secLeft} 秒就能再傳一次 💕`);
+        return;
+      }
+
+      const now = new Date();
+      const timeStr = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
+      const todayStr = getLocalTodayStr();
+      if (appState.missYou.dateStr !== todayStr) {
+        appState.missYou.dateStr = todayStr;
+        appState.missYou.countToday = 0;
+      }
+
+      const pingId = nowMs;
+      appState.missYou.countToday += 1;
+      appState.missYou.lastSentAt[senderRole] = nowMs;
+      appState.missYou.lastPing = {
+        id: pingId,
+        from: senderRole,
+        emoji,
+        text: `${label} · ${text}`,
+        timeStr
+      };
+      appState.status[senderRole] = {
+        emoji,
+        text,
+        note: `${timeStr} 傳了「${label}」`,
+        time: '剛剛'
+      };
+
+      lastSeenMissPingId = pingId;
+      localStorage.setItem("ourspace_seen_miss_ping_id", String(lastSeenMissPingId));
+
+      saveState();
+      renderStatusSection();
+      renderMissYouControls();
+      playChimeSound();
+      if (navigator.vibrate) navigator.vibrate([180, 90, 180]);
+    }
+
+    function checkIncomingMissPing() {
+      const ping = appState.missYou?.lastPing;
+      if (!ping || !ping.id) return;
+      if (ping.id <= lastSeenMissPingId) return;
+      if (ping.from === appState.role) return;
+
+      lastSeenMissPingId = ping.id;
+      localStorage.setItem("ourspace_seen_miss_ping_id", String(lastSeenMissPingId));
+
+      const senderName = appState.profiles[ping.from]?.name || '另一半';
+      document.getElementById('missYouBannerEmoji').textContent = ping.emoji || '💖';
+      document.getElementById('missYouBannerMeta').textContent = `💌 ${senderName} 在 ${ping.timeStr} 傳來想念`;
+      document.getElementById('missYouBannerTitle').textContent = ping.text || '好想你喔！';
+      document.getElementById('missYouBanner').classList.remove('hidden');
+
+      playChimeSound();
+      if (navigator.vibrate) navigator.vibrate([250, 120, 250]);
+
+      if ('Notification' in window && Notification.permission === 'granted') {
+        try {
+          new Notification(`💖 ${senderName} 想你了 (${ping.timeStr})`, {
+            body: ping.text || '好想你喔！'
+          });
+        } catch (e) {}
+      }
+    }
+
+    function dismissMissYouBanner() {
+      document.getElementById('missYouBanner').classList.add('hidden');
+    }
+
+    // ==================== 雙人定時備忘錄與到點提醒 ====================
     function updateNotifPermissionBanner() {
       const banner = document.getElementById('notifPermBanner');
       if (!banner) return;
@@ -1438,7 +1699,7 @@
       renderHeroMilestone(); renderMilestonesPage();
     }
 
-    // ==================== 2. 雙人狀態 & 每日一問 ====================
+    // ==================== 2. 雙人狀態 & 每日一問題庫 ====================
     const statusPresets = [
       { emoji: '📚', text: '上課中', note: '下課再密你！' },
       { emoji: '🥺', text: '想你了', note: '想聽你的聲音' },
@@ -1477,7 +1738,96 @@
       saveState(); renderStatusSection();
     }
 
+    function getCurrentQaQuestion() {
+      const bank = appState.qaBank && appState.qaBank.length > 0 ? appState.qaBank : DEFAULT_QA_BANK;
+      const safeIdx = ((appState.qaIndex || 0) % bank.length + bank.length) % bank.length;
+      return bank[safeIdx];
+    }
+
+    function archiveCurrentQaIfUnlocked() {
+      const { me, partner } = appState.qa;
+      if (!me || !partner) return;
+      const qText = getCurrentQaQuestion();
+      const now = new Date();
+      const dateStr = `${now.getMonth() + 1}/${now.getDate()}`;
+      appState.qaHistory.unshift({
+        id: Date.now(),
+        date: dateStr,
+        question: qText,
+        meAns: me,
+        partnerAns: partner
+      });
+      if (appState.qaHistory.length > 30) {
+        appState.qaHistory = appState.qaHistory.slice(0, 30);
+      }
+    }
+
+    function switchQaQuestion(fromUnlockedNext = false) {
+      const bank = appState.qaBank && appState.qaBank.length > 0 ? appState.qaBank : DEFAULT_QA_BANK;
+      if (!fromUnlockedNext && appState.qa.me && appState.qa.partner) {
+        archiveCurrentQaIfUnlocked();
+      }
+      appState.qaIndex = ((appState.qaIndex || 0) + 1) % bank.length;
+      appState.qa = { me: '', partner: '' };
+      saveState();
+      renderQaSection();
+    }
+
+    function openCustomQaModal() {
+      document.getElementById('customQaInput').value = '';
+      document.getElementById('customQaModal').classList.remove('hidden');
+      document.getElementById('customQaModal').classList.add('flex');
+    }
+
+    function closeCustomQaModal() {
+      document.getElementById('customQaModal').classList.add('hidden');
+      document.getElementById('customQaModal').classList.remove('flex');
+    }
+
+    function saveCustomQaQuestion() {
+      const q = document.getElementById('customQaInput').value.trim();
+      if (!q) return alert('請輸入題目內容！');
+      if (appState.qa.me && appState.qa.partner) {
+        archiveCurrentQaIfUnlocked();
+      }
+      if (!Array.isArray(appState.qaBank)) appState.qaBank = [...DEFAULT_QA_BANK];
+      const nextIdx = ((appState.qaIndex || 0) + 1) % (appState.qaBank.length + 1);
+      appState.qaBank.splice(nextIdx, 0, q);
+      appState.qaIndex = nextIdx;
+      appState.qa = { me: '', partner: '' };
+      saveState();
+      closeCustomQaModal();
+      renderQaSection();
+    }
+
+    function toggleQaHistory() {
+      document.getElementById('qaHistoryList').classList.toggle('hidden');
+    }
+
+    function renderQaHistory() {
+      const history = appState.qaHistory || [];
+      document.getElementById('qaHistoryToggleLabel').textContent = `📖 歷史默契回顧（${history.length} 則）`;
+      const container = document.getElementById('qaHistoryList');
+      if (!history.length) {
+        container.innerHTML = `<p class="text-[11px] text-stone-400 text-center py-2">雙方都填寫解鎖後，問答會自動存到這裡喔 💕</p>`;
+        return;
+      }
+      container.innerHTML = history.map(item => `
+        <div class="p-2.5 rounded-2xl bg-amber-50/50 border border-amber-100 text-[11px] space-y-1">
+          <div class="flex items-center justify-between text-[10px] text-amber-700 font-bold">
+            <span>${item.date}</span>
+            <span>已解鎖</span>
+          </div>
+          <p class="font-black text-stone-800">「${item.question}」</p>
+          <p class="text-sky-700"><span class="font-bold">${appState.profiles.me.name}：</span>${item.meAns}</p>
+          <p class="text-rose-700"><span class="font-bold">${appState.profiles.partner.name}：</span>${item.partnerAns}</p>
+        </div>
+      `).join('');
+    }
+
     function renderQaSection() {
+      document.getElementById('qaQuestion').textContent = `「${getCurrentQaQuestion()}」`;
+
       const { me, partner } = appState.qa;
       const unlocked = Boolean(me && partner);
       const statusBadge = document.getElementById('qaUnlockStatus');
@@ -1488,17 +1838,20 @@
       document.getElementById('qaPartnerLabel').innerHTML = `${renderAvatarHtml('partner', 'w-4 h-4 text-xs')} ${appState.profiles.partner.name}：`;
 
       if (unlocked) {
-        statusBadge.textContent = '✨ 已解鎖雙方答案';
-        statusBadge.className = 'text-[11px] font-bold text-emerald-600';
+        statusBadge.textContent = '✨ 已解鎖';
+        statusBadge.className = 'text-[10px] font-bold text-emerald-600 ml-0.5';
         inputBox.classList.add('hidden');
         ansBox.classList.remove('hidden');
         document.getElementById('qaMeAns').textContent = me;
         document.getElementById('qaPartnerAns').textContent = partner;
       } else {
-        statusBadge.textContent = appState.qa[appState.role] ? '等待對方回答中...' : '待你填寫';
+        statusBadge.textContent = appState.qa[appState.role] ? '等待對方...' : '待填寫';
+        statusBadge.className = 'text-[10px] text-stone-400 ml-0.5';
         inputBox.classList.remove('hidden');
         ansBox.classList.add('hidden');
       }
+
+      renderQaHistory();
     }
 
     function submitQaAnswer() {
@@ -1506,7 +1859,11 @@
       if (!val) return;
       appState.qa[appState.role] = val;
       document.getElementById('qaInput').value = '';
-      saveState(); renderQaSection();
+      if (appState.qa.me && appState.qa.partner) {
+        archiveCurrentQaIfUnlocked();
+      }
+      saveState();
+      renderQaSection();
     }
 
     // ==================== 3. 課表上傳 & 動態年月共同行事曆 ====================
@@ -1668,7 +2025,7 @@
 
       const grid = document.getElementById('calendarGrid');
       const daysInMonth = new Date(year, monthIndex + 1, 0).getDate();
-      const startOffset = new Date(year, monthIndex, 1).getDay(); // 0(日)~6(六)
+      const startOffset = new Date(year, monthIndex, 1).getDay();
       const realTodayStr = getLocalTodayStr();
 
       let html = '';
@@ -2002,7 +2359,7 @@
 
     function togglePerspective() {
       appState.role = appState.role === 'me' ? 'partner' : 'me';
-      saveState(); updatePerspectiveUI(); renderQaSection();
+      saveState(); updatePerspectiveUI(); renderQaSection(); renderMissYouControls();
     }
 
     function updatePerspectiveUI() {
@@ -2019,6 +2376,7 @@
       updateNotifPermissionBanner();
       renderMilestonesPage();
       renderStatusSection();
+      renderMissYouControls();
       renderQaSection();
       renderCalendar();
       renderWheel();
