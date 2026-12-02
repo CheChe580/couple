@@ -47,6 +47,29 @@
 </head>
 <body class="min-h-screen pb-24 max-w-md mx-auto relative overflow-x-hidden">
 
+  <!-- 版本更新提示橫幅 -->
+  <div id="updateBanner" class="fixed top-3 left-3 right-3 max-w-md mx-auto z-50 hidden">
+    <div class="bg-gradient-to-r from-indigo-500 via-purple-500 to-rose-500 text-white rounded-3xl p-3.5 shadow-2xl border-2 border-white animate-pop-alert flex items-center justify-between gap-2.5">
+      <div class="flex items-center gap-2.5 min-w-0">
+        <span class="text-2xl shrink-0">✨</span>
+        <div class="min-w-0">
+          <p class="text-[10px] font-bold opacity-90" id="updateBannerVersion">發現新版本</p>
+          <p class="text-xs font-black truncate">OurSpace 有新更新，點此立即套用！</p>
+        </div>
+      </div>
+      <div class="flex items-center gap-1.5 shrink-0">
+        <button onclick="applyAppUpdate()"
+          class="px-3 py-1.5 rounded-2xl bg-white text-rose-600 text-xs font-black shadow-xs active:scale-95 transition">
+          立即更新
+        </button>
+        <button onclick="dismissUpdateBanner()"
+          class="px-2 py-1.5 rounded-xl bg-white/20 text-white text-xs font-bold active:scale-95 transition">
+          ✕
+        </button>
+      </div>
+    </div>
+  </div>
+
   <!-- 到點提醒置頂橫幅 -->
   <div id="alarmBanner" class="fixed top-3 left-3 right-3 max-w-md mx-auto z-50 hidden">
     <div class="bg-gradient-to-r from-rose-500 to-amber-500 text-white rounded-3xl p-4 shadow-2xl border-2 border-white animate-pop-alert flex items-center justify-between gap-3">
@@ -278,9 +301,17 @@
 
       <!-- 月曆主體 -->
       <div class="bg-white rounded-3xl p-4 border border-rose-100 soft-shadow">
-        <div class="flex items-center justify-between mb-3">
-          <h2 class="text-base font-black text-stone-800" id="calMonthTitle">2026年 12月</h2>
-          <button onclick="openEventModal()" class="px-3 py-1.5 rounded-xl bg-rose-500 text-white text-xs font-black">＋ 新增行程</button>
+        <div class="flex items-center justify-between mb-3 gap-2">
+          <div class="flex items-center gap-1.5">
+            <button onclick="changeCalendarMonth(-1)"
+              class="w-7 h-7 rounded-xl bg-stone-100 hover:bg-rose-50 text-stone-600 text-xs font-black flex items-center justify-center active:scale-95 transition">‹</button>
+            <h2 class="text-base font-black text-stone-800" id="calMonthTitle">載入中...</h2>
+            <button onclick="changeCalendarMonth(1)"
+              class="w-7 h-7 rounded-xl bg-stone-100 hover:bg-rose-50 text-stone-600 text-xs font-black flex items-center justify-center active:scale-95 transition">›</button>
+            <button onclick="jumpToCurrentMonth()"
+              class="px-2 py-1 rounded-lg bg-rose-50 text-rose-500 text-[10px] font-black active:scale-95 transition">本月</button>
+          </div>
+          <button onclick="openEventModal()" class="px-3 py-1.5 rounded-xl bg-rose-500 text-white text-xs font-black shrink-0">＋ 新增行程</button>
         </div>
         <div class="flex flex-wrap gap-3 text-[11px] font-bold mb-3 text-stone-500" id="calLegend"></div>
         <div class="grid grid-cols-7 text-center text-[11px] font-bold text-stone-400 mb-1">
@@ -292,7 +323,7 @@
       <!-- 選定日期行程＋課表＋共同空檔 -->
       <div class="bg-white rounded-3xl p-4 border border-rose-100 soft-shadow space-y-3">
         <div class="flex items-center justify-between gap-2">
-          <h3 class="text-sm font-black text-stone-800" id="selectedDateLabel">12月3日 行程與課表</h3>
+          <h3 class="text-sm font-black text-stone-800" id="selectedDateLabel">行程與課表</h3>
           <span id="freeTimeBadge" class="px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-600 text-[10px] font-black">✨ 共同空檔計算中</span>
         </div>
         <div id="dayEventsList" class="space-y-2"></div>
@@ -694,6 +725,56 @@
   <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
 
   <script>
+    // ==================== 版本號與自動更新檢查 ====================
+    // 每次更新 GitHub 上的 index.html 時，修改此版本字串即可通知另一端更新
+    const APP_VERSION = "2026.12.03.1";
+    const SEEN_VERSION_KEY = "ourspace_seen_app_version";
+    let pendingRemoteVersion = null;
+
+    function checkVersionNotice(remoteVersion) {
+      if (!remoteVersion || remoteVersion === APP_VERSION) {
+        document.getElementById("updateBanner")?.classList.add("hidden");
+        return;
+      }
+      pendingRemoteVersion = remoteVersion;
+      const verLabel = document.getElementById("updateBannerVersion");
+      if (verLabel) verLabel.textContent = `發現新版本 (${remoteVersion}) · 目前 ${APP_VERSION}`;
+      document.getElementById("updateBanner")?.classList.remove("hidden");
+    }
+
+    function dismissUpdateBanner() {
+      document.getElementById("updateBanner")?.classList.add("hidden");
+    }
+
+    async function applyAppUpdate() {
+      try {
+        if ("caches" in window) {
+          const keys = await caches.keys();
+          await Promise.all(keys.map(k => caches.delete(k)));
+        }
+      } catch (e) {}
+
+      if (pendingRemoteVersion) {
+        localStorage.setItem(SEEN_VERSION_KEY, pendingRemoteVersion);
+      }
+
+      const url = new URL(window.location.href);
+      url.searchParams.set("v", pendingRemoteVersion || Date.now());
+      window.location.replace(url.toString());
+    }
+
+    async function checkLivePageVersion() {
+      try {
+        const res = await fetch(`${window.location.pathname}?_vc=${Date.now()}`, { cache: "no-store" });
+        if (!res.ok) return;
+        const htmlText = await res.text();
+        const match = htmlText.match(/const\s+APP_VERSION\s*=\s*["']([^"']+)["']/);
+        if (match && match[1] && match[1] !== APP_VERSION) {
+          checkVersionNotice(match[1]);
+        }
+      } catch (e) {}
+    }
+
     // ==================== Firebase 雲端即時同步設定 ====================
     const firebaseConfig = {
       apiKey: "AIzaSyA-Wo_NTOQTjydVsW5cIIQ0lxVH8a-4KpI",
@@ -714,13 +795,17 @@
     let isApplyingRemoteUpdate = false;
 
     // ==================== 全域狀態與初始化 ====================
-    const TODAY = new Date();
+    const NOW_DATE = new Date();
+    const TODAY = new Date(NOW_DATE.getFullYear(), NOW_DATE.getMonth(), NOW_DATE.getDate());
     TODAY.setHours(0, 0, 0, 0);
 
     function formatDateOffset(offsetDays) {
       const d = new Date(TODAY);
       d.setDate(d.getDate() + offsetDays);
-      return d.toISOString().split('T')[0];
+      const y = d.getFullYear();
+      const m = String(d.getMonth() + 1).padStart(2, '0');
+      const day = String(d.getDate()).padStart(2, '0');
+      return `${y}-${m}-${day}`;
     }
 
     function getLocalTodayStr() {
@@ -729,6 +814,10 @@
       const m = String(now.getMonth() + 1).padStart(2, '0');
       const d = String(now.getDate()).padStart(2, '0');
       return `${y}-${m}-${d}`;
+    }
+
+    function getDateKey(year, monthIndex, day) {
+      return `${year}-${String(monthIndex + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
     }
 
     const WEEKDAY_NAMES = ['', '週一', '週二', '週三', '週四', '週五', '週六', '週日'];
@@ -758,7 +847,9 @@
         { id: 4, emoji: '✈️', title: '跨年三天兩夜小旅行', date: formatDateOffset(28), note: '期待一起倒數看煙火', pinned: false }
       ],
       milestoneFilter: 'all',
-      selectedDay: 3,
+      calYear: TODAY.getFullYear(),
+      calMonth: TODAY.getMonth(), // 0-indexed (0~11)
+      selectedDateStr: getLocalTodayStr(),
       timetables: {
         me: [
           { weekday: 1, start: '09:10', end: '12:00', course: '生物統計學與實驗(一)', room: 'B210' },
@@ -773,9 +864,9 @@
         ]
       },
       events: [
-        { id: 102, day: 5, time: '19:00', title: '週末看電影＆吃拉麵', owner: 'our' },
-        { id: 103, day: 8, time: '18:00', title: '跟朋友聚餐', owner: 'partner' },
-        { id: 104, day: 14, time: '12:00', title: '週六早午餐約會', owner: 'our' }
+        { id: 102, date: formatDateOffset(2), time: '19:00', title: '週末看電影＆吃拉麵', owner: 'our' },
+        { id: 103, date: formatDateOffset(5), time: '18:00', title: '跟朋友聚餐', owner: 'partner' },
+        { id: 104, date: formatDateOffset(11), time: '12:00', title: '週六早午餐約會', owner: 'our' }
       ],
       foodOptions: ['🍜 豚骨拉麵', '🍣 迴轉壽司', '🍲 暖呼呼火鍋', '🍔 美式漢堡', '🍝 義式料理', '🍱 日式定食', '🌮 夜市小吃', '🥟 鍋貼水餃'],
       selectedPayer: 'me',
@@ -797,6 +888,24 @@
     if (!appState.timetables) appState.timetables = defaultState.timetables;
     if (!appState.foodOptions) appState.foodOptions = defaultState.foodOptions;
     if (!appState.mealRecords) appState.mealRecords = defaultState.mealRecords;
+    if (typeof appState.calYear !== 'number') appState.calYear = TODAY.getFullYear();
+    if (typeof appState.calMonth !== 'number') appState.calMonth = TODAY.getMonth();
+    if (!appState.selectedDateStr) {
+      appState.selectedDateStr = typeof appState.selectedDay === 'number'
+        ? getDateKey(appState.calYear, appState.calMonth, appState.selectedDay)
+        : getLocalTodayStr();
+    }
+    // 遷移舊版 day 欄位至 date 欄位
+    if (Array.isArray(appState.events)) {
+      appState.events = appState.events.map(ev => {
+        if (!ev.date && typeof ev.day === 'number') {
+          return { ...ev, date: getDateKey(appState.calYear, appState.calMonth, ev.day) };
+        }
+        return ev;
+      });
+    } else {
+      appState.events = [];
+    }
 
     function getSharedPayload() {
       const { role, ...sharedData } = appState;
@@ -810,6 +919,7 @@
       if (db && currentPairCode && !isApplyingRemoteUpdate) {
         db.collection("ourspace_couples").doc(currentPairCode).set({
           state: getSharedPayload(),
+          appVersion: APP_VERSION,
           updatedAt: Date.now()
         }).catch(err => {
           console.error("[雲端同步寫入失敗]", err);
@@ -858,6 +968,9 @@
           return;
         }
         const remoteDoc = doc.data();
+        if (remoteDoc?.appVersion && remoteDoc.appVersion !== APP_VERSION) {
+          checkVersionNotice(remoteDoc.appVersion);
+        }
         if (!remoteDoc || !remoteDoc.state) return;
 
         const localSharedStr = JSON.stringify(getSharedPayload());
@@ -866,7 +979,16 @@
         if (localSharedStr !== remoteSharedStr) {
           isApplyingRemoteUpdate = true;
           const keepLocalRole = appState.role;
-          appState = { ...remoteDoc.state, role: keepLocalRole };
+          const keepCalYear = appState.calYear;
+          const keepCalMonth = appState.calMonth;
+          const keepSelectedDateStr = appState.selectedDateStr;
+          appState = {
+            ...remoteDoc.state,
+            role: keepLocalRole,
+            calYear: remoteDoc.state.calYear ?? keepCalYear,
+            calMonth: remoteDoc.state.calMonth ?? keepCalMonth,
+            selectedDateStr: remoteDoc.state.selectedDateStr ?? keepSelectedDateStr
+          };
           if (!appState.memos) appState.memos = [];
           localStorage.setItem('ourspace_merged_v1', JSON.stringify(appState));
           refreshAllUI();
@@ -919,7 +1041,7 @@
         const AudioCtx = window.AudioContext || window.webkitAudioContext;
         if (!AudioCtx) return;
         const ctx = new AudioCtx();
-        const notes = [523.25, 659.25, 783.99, 1046.50]; // C5 E5 G5 C6
+        const notes = [523.25, 659.25, 783.99, 1046.50];
         notes.forEach((freq, idx) => {
           const osc = ctx.createOscillator();
           const gain = ctx.createGain();
@@ -1050,7 +1172,6 @@
         if (memo.done || memo.alerted) return;
         const target = new Date(`${memo.date}T${memo.time}:00`);
         const diffMs = now.getTime() - target.getTime();
-        // 時間一到（或 30 分鐘內剛過點尚未提醒過）立即觸發
         if (diffMs >= 0 && diffMs <= 30 * 60 * 1000) {
           memo.alerted = true;
           triggered = true;
@@ -1388,7 +1509,7 @@
       saveState(); renderQaSection();
     }
 
-    // ==================== 3. 課表上傳 & 共同行事曆 ====================
+    // ==================== 3. 課表上傳 & 動態年月共同行事曆 ====================
     let currentTtOwner = 'me';
 
     function parseWeekdayToken(tok) {
@@ -1493,10 +1614,32 @@
         </div>
       `).join('');
     }
-    function getWeekdayForDec2026(dayNum) {
-      const jsDay = new Date(2026, 11, dayNum).getDay();
+
+    function getWeekdayForDate(year, monthIndex, dayNum) {
+      const jsDay = new Date(year, monthIndex, dayNum).getDay();
       return jsDay === 0 ? 7 : jsDay;
     }
+
+    function changeCalendarMonth(delta) {
+      const base = new Date(appState.calYear, appState.calMonth + delta, 1);
+      appState.calYear = base.getFullYear();
+      appState.calMonth = base.getMonth();
+      const daysInNewMonth = new Date(appState.calYear, appState.calMonth + 1, 0).getDate();
+      const prevDay = Math.min(Number(appState.selectedDateStr.split('-')[2] || 1), daysInNewMonth);
+      appState.selectedDateStr = getDateKey(appState.calYear, appState.calMonth, prevDay);
+      saveState();
+      renderCalendar();
+    }
+
+    function jumpToCurrentMonth() {
+      const now = new Date();
+      appState.calYear = now.getFullYear();
+      appState.calMonth = now.getMonth();
+      appState.selectedDateStr = getLocalTodayStr();
+      saveState();
+      renderCalendar();
+    }
+
     function renderTodayTimetableBanner() {
       const jsDay = new Date().getDay();
       const wd = jsDay === 0 ? 7 : jsDay;
@@ -1509,6 +1652,10 @@
     }
 
     function renderCalendar() {
+      const year = appState.calYear;
+      const monthIndex = appState.calMonth;
+      document.getElementById('calMonthTitle').textContent = `${year}年 ${monthIndex + 1}月`;
+
       const meName = appState.profiles.me.name;
       const ptName = appState.profiles.partner.name;
       document.getElementById('timetableStatsText').textContent =
@@ -1520,26 +1667,34 @@
       `;
 
       const grid = document.getElementById('calendarGrid');
-      const daysInMonth = 31;
-      const startOffset = 2;
+      const daysInMonth = new Date(year, monthIndex + 1, 0).getDate();
+      const startOffset = new Date(year, monthIndex, 1).getDay(); // 0(日)~6(六)
+      const realTodayStr = getLocalTodayStr();
+
       let html = '';
       for (let i = 0; i < startOffset; i++) html += `<div></div>`;
       for (let d = 1; d <= daysInMonth; d++) {
-        const wd = getWeekdayForDec2026(d);
-        const dayEvents = appState.events.filter(e => e.day === d);
+        const dateKey = getDateKey(year, monthIndex, d);
+        const wd = getWeekdayForDate(year, monthIndex, d);
+        const dayEvents = appState.events.filter(e => e.date === dateKey);
         const hasMe = (appState.timetables.me || []).some(c => c.weekday === wd) || dayEvents.some(e => e.owner === 'me');
         const hasPt = (appState.timetables.partner || []).some(c => c.weekday === wd) || dayEvents.some(e => e.owner === 'partner');
         const hasOur = dayEvents.some(e => e.owner === 'our');
-        const isSelected = appState.selectedDay === d;
+        const isSelected = appState.selectedDateStr === dateKey;
+        const isRealToday = dateKey === realTodayStr;
 
         let dots = '';
         if (hasMe) dots += `<span class="w-1.5 h-1.5 rounded-full bg-sky-500"></span>`;
         if (hasPt) dots += `<span class="w-1.5 h-1.5 rounded-full bg-amber-500"></span>`;
         if (hasOur) dots += `<span class="w-1.5 h-1.5 rounded-full bg-rose-500"></span>`;
 
+        const activeCls = isSelected
+          ? 'bg-rose-500 text-white shadow-sm'
+          : (isRealToday ? 'bg-rose-50 text-rose-600 ring-1 ring-rose-300 hover:bg-rose-100' : 'hover:bg-rose-50 text-stone-700');
+
         html += `
-          <button onclick="selectCalDay(${d})"
-            class="h-11 rounded-2xl flex flex-col items-center justify-center text-xs font-bold transition ${isSelected ? 'bg-rose-500 text-white shadow-sm' : 'hover:bg-rose-50 text-stone-700'}">
+          <button onclick="selectCalDay('${dateKey}')"
+            class="h-11 rounded-2xl flex flex-col items-center justify-center text-xs font-bold transition ${activeCls}">
             <span>${d}</span>
             <div class="flex gap-0.5 mt-0.5 h-1.5">${dots}</div>
           </button>
@@ -1549,7 +1704,16 @@
       renderSelectedDayEvents();
     }
 
-    function selectCalDay(d) { appState.selectedDay = d; saveState(); renderCalendar(); }
+    function selectCalDay(dateKey) {
+      const parts = dateKey.split('-').map(Number);
+      if (parts.length === 3) {
+        appState.calYear = parts[0];
+        appState.calMonth = parts[1] - 1;
+      }
+      appState.selectedDateStr = dateKey;
+      saveState();
+      renderCalendar();
+    }
 
     function deleteCalendarEvent(id) {
       appState.events = appState.events.filter(e => e.id !== id);
@@ -1558,15 +1722,16 @@
     }
 
     function renderSelectedDayEvents() {
-      const d = appState.selectedDay;
-      const wd = getWeekdayForDec2026(d);
+      const dateKey = appState.selectedDateStr || getLocalTodayStr();
+      const [y, m, d] = dateKey.split('-').map(Number);
+      const wd = getWeekdayForDate(y, m - 1, d);
       const meName = appState.profiles.me.name;
       const ptName = appState.profiles.partner.name;
-      document.getElementById('selectedDateLabel').textContent = `12月${d}日（${WEEKDAY_NAMES[wd]}）`;
+      document.getElementById('selectedDateLabel').textContent = `${m}月${d}日（${WEEKDAY_NAMES[wd]}）`;
 
       const meClasses = (appState.timetables.me || []).filter(c => c.weekday === wd).map(c => ({ time: `${c.start}~${c.end}`, title: `${c.course}（教室 ${c.room}）`, owner: 'me', isClass: true }));
       const ptClasses = (appState.timetables.partner || []).filter(c => c.weekday === wd).map(c => ({ time: `${c.start}~${c.end}`, title: `${c.course}（教室 ${c.room}）`, owner: 'partner', isClass: true }));
-      const combined = [...meClasses, ...ptClasses, ...appState.events.filter(e => e.day === d)].sort((a, b) => a.time.localeCompare(b.time));
+      const combined = [...meClasses, ...ptClasses, ...appState.events.filter(e => e.date === dateKey)].sort((a, b) => a.time.localeCompare(b.time));
 
       const freeBadge = document.getElementById('freeTimeBadge');
       if (combined.length === 0) {
@@ -1619,7 +1784,7 @@
       const time = document.getElementById('evTimeInput').value || '18:30';
       const owner = document.getElementById('evOwnerInput').value;
       if (!title) return;
-      appState.events.push({ id: Date.now(), day: appState.selectedDay, time, title, owner });
+      appState.events.push({ id: Date.now(), date: appState.selectedDateStr || getLocalTodayStr(), time, title, owner });
       saveState(); closeEventModal(); document.getElementById('evTitleInput').value = ''; renderCalendar();
     }
 
@@ -1865,6 +2030,13 @@
     refreshAllUI();
     setInterval(checkDueMemos, 10000);
     checkDueMemos();
+
+    checkLivePageVersion();
+    document.addEventListener("visibilitychange", () => {
+      if (document.visibilityState === "visible") {
+        checkLivePageVersion();
+      }
+    });
 
     if (currentPairCode) {
       startCoupleCloudListener(currentPairCode);
