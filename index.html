@@ -70,6 +70,23 @@
     </div>
   </div>
 
+  <!-- 「想你了」提醒置頂橫幅 -->
+  <div id="missBanner" class="fixed top-3 left-3 right-3 max-w-md mx-auto z-50 hidden">
+    <div class="bg-gradient-to-r from-pink-500 via-rose-500 to-orange-400 text-white rounded-3xl p-4 shadow-2xl border-2 border-white animate-pop-alert flex items-center justify-between gap-3">
+      <div class="flex items-center gap-3 min-w-0">
+        <span class="text-3xl animate-bounce shrink-0">💖</span>
+        <div class="min-w-0">
+          <p class="text-[11px] font-bold opacity-95" id="missBannerMeta">收到一份想念</p>
+          <p class="text-sm font-black truncate" id="missBannerMessage">想你了！</p>
+        </div>
+      </div>
+      <button onclick="dismissMissBanner()"
+        class="px-3.5 py-2 rounded-2xl bg-white text-rose-600 text-xs font-black shadow-xs active:scale-95 transition shrink-0">
+        收到抱抱
+      </button>
+    </div>
+  </div>
+
   <!-- 到點提醒置頂橫幅 -->
   <div id="alarmBanner" class="fixed top-3 left-3 right-3 max-w-md mx-auto z-50 hidden">
     <div class="bg-gradient-to-r from-rose-500 to-amber-500 text-white rounded-3xl p-4 shadow-2xl border-2 border-white animate-pop-alert flex items-center justify-between gap-3">
@@ -195,11 +212,29 @@
         <div id="memoList" class="space-y-2"></div>
       </div>
 
-      <!-- 雙人即時狀態燈號 -->
+      <!-- 雙人即時狀態燈號 + 一鍵想你了 -->
       <div class="bg-white rounded-3xl p-4 border border-rose-100 soft-shadow space-y-3">
-        <div class="flex items-center justify-between">
+        <div class="flex items-center justify-between gap-2">
           <h2 class="text-sm font-black text-stone-800">🟢 雙人即時狀態同步</h2>
-          <span class="text-[11px] text-stone-400">點擊下方切換狀態</span>
+          <span id="missTodayBadge" class="px-2.5 py-0.5 rounded-full bg-pink-50 text-pink-600 border border-pink-100 text-[10px] font-black">
+            💌 今日互傳 0 次
+          </span>
+        </div>
+
+        <!-- 一鍵「想你了」主按鈕 + 快速心情標籤 -->
+        <div class="p-3 rounded-2xl bg-gradient-to-r from-rose-50 via-pink-50 to-amber-50 border border-rose-100 space-y-2.5">
+          <div class="flex items-center justify-between gap-2">
+            <button type="button" id="missMainBtn" onclick="sendMissPing('💖 想你了')"
+              class="flex-1 py-2.5 px-3.5 rounded-2xl bg-gradient-to-r from-rose-500 to-pink-500 text-white text-xs font-black shadow-sm active:scale-95 transition flex items-center justify-center gap-1.5">
+              <span>💖 想你了</span>
+            </button>
+            <span id="missCooldownLabel" class="text-[10px] font-bold text-rose-500 shrink-0">隨時可傳送</span>
+          </div>
+
+          <div class="grid grid-cols-2 gap-1.5" id="missMoodChips"></div>
+          <p id="lastMissStatusText" class="text-[11px] text-rose-500/90 font-bold truncate">
+            尚無想念紀錄，點一下傳給對方吧！
+          </p>
         </div>
 
         <div class="grid grid-cols-2 gap-2.5">
@@ -742,7 +777,7 @@
   <script>
     // ==================== 版本號與自動更新檢查 ====================
     // 每次更新 GitHub 上的 index.html 時，修改此版本字串即可通知另一端更新
-    const APP_VERSION = "2026.12.03.2";
+    const APP_VERSION = "2026.12.03.3";
     const SEEN_VERSION_KEY = "ourspace_seen_app_version";
     let pendingRemoteVersion = null;
 
@@ -848,6 +883,14 @@
         me: { emoji: '📚', text: '認真上課中', note: '下課一起吃飯嗎？', time: '剛剛' },
         partner: { emoji: '🥺', text: '好想你喔', note: '今天有點累想抱抱', time: '5分鐘前' }
       },
+      missPing: {
+        date: getLocalTodayStr(),
+        count: 0,
+        lastFrom: '',
+        lastMood: '',
+        lastTime: '',
+        lastSentAt: 0
+      },
       memos: [
         { id: 201, title: '晚上一起喝水＆吃維他命 💊', date: getLocalTodayStr(), time: '21:30', owner: 'our', done: false, alerted: false }
       ],
@@ -906,6 +949,7 @@
     let appState = JSON.parse(localStorage.getItem('ourspace_merged_v1')) || defaultState;
     appState.role = localStorage.getItem(LOCAL_ROLE_STORAGE_KEY) || appState.role || 'me';
     if (!appState.profiles) appState.profiles = defaultState.profiles;
+    if (!appState.missPing) appState.missPing = { ...defaultState.missPing };
     if (!appState.memos) appState.memos = defaultState.memos;
     if (!Array.isArray(appState.qaQuestions) || !appState.qaQuestions.length) appState.qaQuestions = defaultState.qaQuestions;
     if (typeof appState.qaIndex !== 'number') appState.qaIndex = 0;
@@ -997,6 +1041,9 @@
         }
         if (!remoteDoc || !remoteDoc.state) return;
 
+        const prevMissSentAt = appState.missPing?.lastSentAt || 0;
+        const remoteMiss = remoteDoc.state.missPing || {};
+
         const localSharedStr = JSON.stringify(getSharedPayload());
         const remoteSharedStr = JSON.stringify(remoteDoc.state);
 
@@ -1013,6 +1060,7 @@
             calMonth: remoteDoc.state.calMonth ?? keepCalMonth,
             selectedDateStr: remoteDoc.state.selectedDateStr ?? keepSelectedDateStr
           };
+          if (!appState.missPing) appState.missPing = { ...defaultState.missPing };
           if (!appState.memos) appState.memos = [];
           if (!Array.isArray(appState.qaQuestions) || !appState.qaQuestions.length) {
             appState.qaQuestions = defaultState.qaQuestions;
@@ -1021,6 +1069,15 @@
           localStorage.setItem('ourspace_merged_v1', JSON.stringify(appState));
           refreshAllUI();
           isApplyingRemoteUpdate = false;
+
+          if (
+            remoteMiss.lastSentAt &&
+            remoteMiss.lastSentAt > prevMissSentAt &&
+            remoteMiss.lastFrom &&
+            remoteMiss.lastFrom !== keepLocalRole
+          ) {
+            showMissBanner(remoteMiss);
+          }
         }
         updateSyncBadgeUI("connected");
       }, (err) => {
@@ -1061,6 +1118,132 @@
       }
       updateSyncBadgeUI("off");
       closeSyncModal();
+    }
+
+    // ==================== 一鍵「想你了」通知＋防洗版＋今日次數統計 ====================
+    const MISS_COOLDOWN_MS = 30000;
+    const MISS_MOOD_TAGS = [
+      { label: '🥺 好想你', mood: '好想你' },
+      { label: '🫂 求抱抱', mood: '求抱抱' },
+      { label: '🍖 餓了想吃飯', mood: '餓了想吃飯' },
+      { label: '😴 累了想聽聲音', mood: '累了想聽聲音' }
+    ];
+
+    function normalizeMissPingDaily() {
+      const todayStr = getLocalTodayStr();
+      if (!appState.missPing || appState.missPing.date !== todayStr) {
+        appState.missPing = {
+          date: todayStr,
+          count: 0,
+          lastFrom: appState.missPing?.lastFrom || '',
+          lastMood: appState.missPing?.lastMood || '',
+          lastTime: appState.missPing?.lastTime || '',
+          lastSentAt: appState.missPing?.lastSentAt || 0
+        };
+      }
+    }
+
+    function getMissRemainingSeconds() {
+      const lastSent = Number(appState.missPing?.lastSentAt || 0);
+      if (!lastSent) return 0;
+      const elapsed = Date.now() - lastSent;
+      return elapsed < MISS_COOLDOWN_MS ? Math.ceil((MISS_COOLDOWN_MS - elapsed) / 1000) : 0;
+    }
+
+    function showMissBanner(pingData) {
+      const fromName = appState.profiles[pingData.lastFrom]?.name || '另一半';
+      const moodText = pingData.lastMood || '想你了';
+      document.getElementById('missBannerMeta').textContent = `💌 ${fromName} · ${pingData.lastTime || '剛剛'}`;
+      document.getElementById('missBannerMessage').textContent = `${fromName} 傳來「${moodText}」`;
+      document.getElementById('missBanner').classList.remove('hidden');
+
+      playChimeSound();
+      if (navigator.vibrate) navigator.vibrate([220, 100, 220]);
+
+      if ('Notification' in window && Notification.permission === 'granted') {
+        try {
+          new Notification(`💖 OurSpace 想你了`, {
+            body: `${fromName} 傳來「${moodText}」`
+          });
+        } catch (e) {}
+      }
+    }
+
+    function dismissMissBanner() {
+      document.getElementById('missBanner').classList.add('hidden');
+    }
+
+    function sendMissPing(moodLabel) {
+      normalizeMissPingDaily();
+      const remainSec = getMissRemainingSeconds();
+      if (remainSec > 0) {
+        alert(`防洗版冷卻中，請等 ${remainSec} 秒後再傳送喔！`);
+        return;
+      }
+
+      const now = new Date();
+      const timeStr = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
+      const cleanMood = String(moodLabel).replace(/^[^\s]+\s*/, '').trim() || '想你了';
+
+      appState.missPing = {
+        date: getLocalTodayStr(),
+        count: (Number(appState.missPing.count) || 0) + 1,
+        lastFrom: appState.role,
+        lastMood: cleanMood,
+        lastTime: timeStr,
+        lastSentAt: Date.now()
+      };
+
+      saveState();
+      renderMissSection();
+      playChimeSound();
+      if (navigator.vibrate) navigator.vibrate(180);
+
+      if (!currentPairCode) {
+        showMissBanner(appState.missPing);
+      }
+    }
+
+    function renderMissSection() {
+      normalizeMissPingDaily();
+      const remainSec = getMissRemainingSeconds();
+      const mainBtn = document.getElementById('missMainBtn');
+      const cdLabel = document.getElementById('missCooldownLabel');
+      const chipsWrap = document.getElementById('missMoodChips');
+
+      document.getElementById('missTodayBadge').textContent = `💌 今日互傳 ${appState.missPing.count} 次`;
+
+      if (remainSec > 0) {
+        mainBtn.disabled = true;
+        mainBtn.className = 'flex-1 py-2.5 px-3.5 rounded-2xl bg-stone-200 text-stone-500 text-xs font-black cursor-not-allowed flex items-center justify-center gap-1.5';
+        mainBtn.innerHTML = `<span>⏳ 冷卻中 (${remainSec}s)</span>`;
+        cdLabel.textContent = `防洗版剩餘 ${remainSec} 秒`;
+      } else {
+        mainBtn.disabled = false;
+        mainBtn.className = 'flex-1 py-2.5 px-3.5 rounded-2xl bg-gradient-to-r from-rose-500 to-pink-500 text-white text-xs font-black shadow-sm active:scale-95 transition flex items-center justify-center gap-1.5';
+        mainBtn.innerHTML = `<span>💖 想你了</span>`;
+        cdLabel.textContent = '30s 防洗版已就緒';
+      }
+
+      chipsWrap.innerHTML = MISS_MOOD_TAGS.map(item => `
+        <button type="button" ${remainSec > 0 ? 'disabled' : ''}
+          onclick="sendMissPing('${item.label}')"
+          class="py-1.5 px-2.5 rounded-xl text-[11px] font-bold border transition ${
+            remainSec > 0
+              ? 'bg-stone-100 text-stone-400 border-stone-200 cursor-not-allowed'
+              : 'bg-white text-stone-700 border-rose-200/80 hover:bg-rose-50 active:scale-95'
+          }">
+          ${item.label}
+        </button>
+      `).join('');
+
+      const statusEl = document.getElementById('lastMissStatusText');
+      if (appState.missPing.lastFrom && appState.missPing.lastTime) {
+        const fromName = appState.profiles[appState.missPing.lastFrom]?.name || '另一半';
+        statusEl.textContent = `最近一次：${fromName} 在 ${appState.missPing.lastTime} 傳了「${appState.missPing.lastMood}」`;
+      } else {
+        statusEl.textContent = '尚無想念紀錄，點一下傳給對方吧！';
+      }
     }
 
     // ==================== 雙人定時備忘錄與到點提醒 ====================
@@ -1498,6 +1681,8 @@
           ${s.emoji} ${s.text}
         </button>
       `).join('');
+
+      renderMissSection();
     }
 
     function setQuickStatus(idx) {
@@ -2093,6 +2278,7 @@
 
     refreshAllUI();
     setInterval(checkDueMemos, 10000);
+    setInterval(renderMissSection, 1000);
     checkDueMemos();
 
     checkLivePageVersion();
