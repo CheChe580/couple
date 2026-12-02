@@ -177,27 +177,37 @@
           <p id="todayClassSummary" class="text-xs font-black text-stone-800 truncate mt-0.5">點擊查看</p>
         </div>
 
-        <div onclick="switchTab('food')" class="bg-white rounded-2xl p-3 border border-amber-100 soft-shadow cursor-pointer active:scale-[0.98] transition">
+        <div onclick="switchTab('wishlist')" class="bg-white rounded-2xl p-3 border border-pink-100 soft-shadow cursor-pointer active:scale-[0.98] transition">
           <div class="flex items-center justify-between">
-            <span class="text-base">🍽️</span>
-            <span class="text-[10px] font-bold text-amber-500">轉盤＆記帳 ›</span>
+            <span class="text-base">🌟</span>
+            <span class="text-[10px] font-bold text-pink-500">願望清單 ›</span>
           </div>
-          <p class="text-[10px] text-stone-400 font-bold mt-1">雙人累計餐費</p>
-          <p id="homeFoodTotal" class="text-xs font-black text-stone-800 truncate mt-0.5">NT$ 0</p>
+          <p class="text-[10px] text-stone-400 font-bold mt-1">雙人願望進度</p>
+          <p id="homeWishSummary" class="text-xs font-black text-stone-800 truncate mt-0.5">0 / 0 已實現</p>
         </div>
       </div>
 
-      <!-- 雙人定時備忘錄（含時間到了提醒） -->
+      <!-- 雙人／個人定時備忘錄（含時間到了提醒） -->
       <div class="bg-white rounded-3xl p-4 border border-amber-100 soft-shadow space-y-3">
-        <div class="flex items-center justify-between">
-          <div class="flex items-center gap-1.5">
-            <h2 class="text-sm font-black text-stone-800">📝 雙人定時備忘錄</h2>
+        <div class="flex items-center justify-between gap-2">
+          <div class="flex items-center gap-1.5 flex-wrap">
+            <h2 class="text-sm font-black text-stone-800">📝 備忘錄提醒</h2>
             <span id="memoPendingCount" class="px-2 py-0.5 rounded-full bg-amber-100 text-amber-700 text-[10px] font-black">0 待辦</span>
           </div>
           <button onclick="openMemoModal()"
-            class="px-3 py-1.5 rounded-xl bg-amber-500 text-white text-[11px] font-black shadow-xs active:scale-95 transition">
-            ＋ 新增提醒
+            class="px-3 py-1.5 rounded-xl bg-amber-500 text-white text-[11px] font-black shadow-xs active:scale-95 transition shrink-0">
+            ＋ 新增備忘
           </button>
+        </div>
+
+        <!-- 個人 / 一起的 篩選切換 -->
+        <div class="flex gap-1.5">
+          <button type="button" onclick="setMemoScopeFilter('all')" id="memoFilter-all"
+            class="px-2.5 py-1 rounded-full text-[11px] font-bold bg-amber-500 text-white transition">全部</button>
+          <button type="button" onclick="setMemoScopeFilter('together')" id="memoFilter-together"
+            class="px-2.5 py-1 rounded-full text-[11px] font-bold bg-stone-100 text-stone-500 transition">一起的</button>
+          <button type="button" onclick="setMemoScopeFilter('personal')" id="memoFilter-personal"
+            class="px-2.5 py-1 rounded-full text-[11px] font-bold bg-stone-100 text-stone-500 transition">個人</button>
         </div>
 
         <!-- 瀏覽器系統通知授權提示條 -->
@@ -212,7 +222,7 @@
         <div id="memoList" class="space-y-2"></div>
       </div>
 
-      <!-- 雙人即時狀態燈號 + 一鍵想你了 -->
+      <!-- 雙人即時狀態燈號 + 一鍵想你了 + 自訂狀態 -->
       <div class="bg-white rounded-3xl p-4 border border-rose-100 soft-shadow space-y-3">
         <div class="flex items-center justify-between gap-2">
           <h2 class="text-sm font-black text-stone-800">🟢 雙人即時狀態同步</h2>
@@ -265,6 +275,28 @@
         </div>
 
         <div class="flex gap-2 overflow-x-auto hide-scrollbar pt-1" id="statusQuickList"></div>
+
+        <!-- 自己添加即時狀態 -->
+        <div class="p-2.5 rounded-2xl bg-stone-50 border border-stone-100 space-y-2">
+          <div class="flex items-center justify-between">
+            <span class="text-[11px] font-black text-stone-600">✨ 自己新增狀態</span>
+            <span class="text-[10px] text-stone-400">新增後自動套用</span>
+          </div>
+          <div class="flex gap-1.5">
+            <input id="customStatusEmojiInput" type="text" value="🧸" maxlength="2"
+              class="w-11 text-center text-sm rounded-xl bg-white border border-stone-200 py-1.5" />
+            <input id="customStatusTextInput" type="text" maxlength="12" placeholder="狀態名稱（如：追劇中）"
+              class="flex-1 min-w-0 text-xs px-2.5 py-1.5 rounded-xl bg-white border border-stone-200 focus:outline-none focus:border-rose-400" />
+          </div>
+          <div class="flex gap-1.5">
+            <input id="customStatusNoteInput" type="text" maxlength="24" placeholder="想說的一句話（選填）"
+              class="flex-1 min-w-0 text-xs px-2.5 py-1.5 rounded-xl bg-white border border-stone-200 focus:outline-none focus:border-rose-400" />
+            <button type="button" onclick="addCustomStatus()"
+              class="px-3 py-1.5 rounded-xl bg-rose-500 text-white text-xs font-black active:scale-95 transition shrink-0">
+              ＋ 加入
+            </button>
+          </div>
+        </div>
       </div>
 
       <!-- 每日一問（默契解鎖） -->
@@ -375,7 +407,56 @@
       </div>
     </section>
 
-    <!-- ==================== TAB 4：美食轉盤 ＆ 誰付錢記帳 ==================== -->
+    <!-- ==================== TAB 4：雙人願望清單 ==================== -->
+    <section id="tab-wishlist" class="space-y-4 hidden">
+      <div class="flex items-center justify-between">
+        <div>
+          <h2 class="text-base font-black text-stone-800">🌟 雙人願望清單</h2>
+          <p class="text-xs text-stone-400" id="wishStatsSubtitle">一起把想做的事逐一實現</p>
+        </div>
+        <span id="wishBadgePill" class="px-3 py-1 rounded-full bg-pink-50 text-pink-600 border border-pink-100 text-xs font-black">
+          0 / 0 完成
+        </span>
+      </div>
+
+      <!-- 新增願望表單 -->
+      <div class="bg-white rounded-3xl p-4 border border-pink-100 soft-shadow space-y-2.5">
+        <div class="flex gap-2">
+          <select id="wishCategoryInput"
+            class="text-xs px-2.5 py-2.5 rounded-xl bg-stone-50 border border-stone-200 font-bold text-stone-700 shrink-0">
+            <option value="✈️ 一起去旅行">✈️ 一起去旅行</option>
+            <option value="🍽️ 必吃清單">🍽️ 必吃清單</option>
+            <option value="🎬 想看電影/劇">🎬 想看電影/劇</option>
+            <option value="🛍️ 想要的东西">🛍️ 想要的东西</option>
+            <option value="🏠 未來小窩">🏠 未來小窩</option>
+          </select>
+          <input id="wishTitleInput" type="text" placeholder="寫下一個想一起實現的願望..."
+            class="flex-1 min-w-0 text-xs px-3 py-2.5 rounded-xl bg-stone-50 border border-stone-200 focus:outline-none focus:border-pink-400" />
+        </div>
+        <div class="flex gap-2">
+          <input id="wishNoteInput" type="text" placeholder="備註或小約定（選填，如：冬天一起去）"
+            class="flex-1 min-w-0 text-xs px-3 py-2 rounded-xl bg-stone-50 border border-stone-200 focus:outline-none focus:border-pink-400" />
+          <button type="button" onclick="addWishItem()"
+            class="px-4 py-2 rounded-xl bg-gradient-to-r from-rose-500 to-pink-500 text-white text-xs font-black shadow-xs active:scale-95 transition shrink-0">
+            ＋ 加入願望
+          </button>
+        </div>
+      </div>
+
+      <!-- 願望篩選 -->
+      <div class="flex gap-1.5 overflow-x-auto hide-scrollbar">
+        <button type="button" onclick="setWishFilter('all')" id="wishFilter-all"
+          class="px-3 py-1.5 rounded-full text-xs font-bold bg-rose-500 text-white transition shrink-0">全部</button>
+        <button type="button" onclick="setWishFilter('todo')" id="wishFilter-todo"
+          class="px-3 py-1.5 rounded-full text-xs font-bold bg-white text-stone-500 border border-stone-200 transition shrink-0">待實現</button>
+        <button type="button" onclick="setWishFilter('done')" id="wishFilter-done"
+          class="px-3 py-1.5 rounded-full text-xs font-bold bg-white text-stone-500 border border-stone-200 transition shrink-0">已實現</button>
+      </div>
+
+      <div id="wishListContainer" class="space-y-2.5"></div>
+    </section>
+
+    <!-- ==================== TAB 5：美食轉盤 ＆ 誰付錢記帳 ==================== -->
     <section id="tab-food" class="space-y-4 hidden">
       <!-- 美食幸運轉盤 -->
       <div class="bg-white rounded-3xl p-5 border border-rose-100 soft-shadow space-y-4 text-center">
@@ -475,7 +556,6 @@
           </div>
         </div>
 
-        <!-- 差額結算小提示 -->
         <div id="balanceTipBox" class="px-3 py-2 rounded-2xl bg-amber-50/80 border border-amber-200/70 text-[11px] font-bold text-amber-800">
           💡 目前雙人餐費打平，繼續甜蜜約會！
         </div>
@@ -487,7 +567,7 @@
       </div>
     </section>
 
-    <!-- ==================== TAB 5：情侶兌換券 ==================== -->
+    <!-- ==================== TAB 6：情侶兌換券 ==================== -->
     <section id="tab-coupons" class="space-y-3 hidden">
       <div class="flex items-center justify-between">
         <div>
@@ -512,7 +592,7 @@
         <button onclick="closeSyncModal()" class="text-stone-400 text-lg font-bold">✕</button>
       </div>
       <p class="text-xs text-stone-500 leading-relaxed">
-        只要你與另一半在各自手機輸入一模一樣的<strong class="text-rose-500">「專屬配對碼」</strong>，雙方的狀態、備忘錄、紀念日、課表、記帳與兌換券就會在 1 秒內自動同步！
+        只要你與另一半在各自手機輸入一模一樣的<strong class="text-rose-500">「專屬配對碼」</strong>，雙方的狀態、備忘錄、願望清單、紀念日、課表、記帳與兌換券就會在 1 秒內自動同步！
       </p>
       <div class="space-y-2">
         <label class="text-[11px] font-bold text-stone-500 block">專屬情侶配對碼（建議英文＋數字）：</label>
@@ -532,15 +612,29 @@
     </div>
   </div>
 
-  <!-- ==================== 彈窗 0.5：新增定時備忘錄 ==================== -->
+  <!-- ==================== 彈窗 0.5：新增定時備忘錄（個人或一起的） ==================== -->
   <div id="memoModal" class="fixed inset-0 z-50 bg-black/45 backdrop-blur-xs hidden items-end sm:items-center justify-center p-4">
     <div class="bg-white w-full max-w-md rounded-3xl p-5 space-y-4 shadow-xl">
       <div class="flex items-center justify-between">
-        <h3 class="text-base font-black text-stone-800">⏰ 新增定時備忘錄</h3>
+        <h3 class="text-base font-black text-stone-800">⏰ 新增備忘錄提醒</h3>
         <button onclick="closeMemoModal()" class="text-stone-400 text-lg font-bold">✕</button>
       </div>
 
       <div class="space-y-3">
+        <div>
+          <label class="text-[11px] font-bold text-stone-500 block mb-1.5">備忘錄類型：</label>
+          <div class="grid grid-cols-2 gap-2">
+            <button type="button" id="memoScopeBtn-together" onclick="selectMemoModalScope('together')"
+              class="py-2 rounded-xl text-xs font-black bg-rose-500 text-white transition">
+              💖 一起的
+            </button>
+            <button type="button" id="memoScopeBtn-personal" onclick="selectMemoModalScope('personal')"
+              class="py-2 rounded-xl text-xs font-black bg-stone-100 text-stone-500 transition">
+              🙋 個人
+            </button>
+          </div>
+        </div>
+
         <div>
           <label class="text-[11px] font-bold text-stone-500 block mb-1">要做什麼事情：</label>
           <input id="memoTitleInput" type="text" placeholder="例如：吃維他命、記得洗衣服、接寶貝下課"
@@ -560,8 +654,8 @@
           </div>
         </div>
 
-        <div>
-          <label class="text-[11px] font-bold text-stone-500 block mb-1">提醒對象：</label>
+        <div id="memoOwnerFieldWrap">
+          <label class="text-[11px] font-bold text-stone-500 block mb-1">個人備忘所屬對象：</label>
           <select id="memoOwnerInput" class="w-full text-xs px-3.5 py-2.5 rounded-xl bg-stone-50 border border-stone-200 font-bold"></select>
         </div>
       </div>
@@ -746,26 +840,30 @@
     </div>
   </div>
 
-  <!-- 底部 5 分頁導覽列 -->
-  <nav class="fixed bottom-0 left-0 right-0 max-w-md mx-auto bg-white/95 backdrop-blur-md border-t border-rose-100 px-2 py-2 flex justify-around items-center z-40">
+  <!-- 底部 6 分頁導覽列 -->
+  <nav class="fixed bottom-0 left-0 right-0 max-w-md mx-auto bg-white/95 backdrop-blur-md border-t border-rose-100 px-1 py-2 flex justify-around items-center z-40">
     <button onclick="switchTab('home')" id="nav-home" class="flex flex-col items-center gap-0.5 text-rose-500 font-black">
-      <span class="text-lg">🏠</span>
+      <span class="text-base">🏠</span>
       <span class="text-[10px]">首頁</span>
     </button>
     <button onclick="switchTab('milestones')" id="nav-milestones" class="flex flex-col items-center gap-0.5 text-stone-400 font-bold">
-      <span class="text-lg">💖</span>
+      <span class="text-base">💖</span>
       <span class="text-[10px]">紀念日</span>
     </button>
     <button onclick="switchTab('calendar')" id="nav-calendar" class="flex flex-col items-center gap-0.5 text-stone-400 font-bold">
-      <span class="text-lg">🗓️</span>
+      <span class="text-base">🗓️</span>
       <span class="text-[10px]">行事曆</span>
     </button>
+    <button onclick="switchTab('wishlist')" id="nav-wishlist" class="flex flex-col items-center gap-0.5 text-stone-400 font-bold">
+      <span class="text-base">🌟</span>
+      <span class="text-[10px]">願望</span>
+    </button>
     <button onclick="switchTab('food')" id="nav-food" class="flex flex-col items-center gap-0.5 text-stone-400 font-bold">
-      <span class="text-lg">🍽️</span>
+      <span class="text-base">🍽️</span>
       <span class="text-[10px]">轉盤記帳</span>
     </button>
     <button onclick="switchTab('coupons')" id="nav-coupons" class="flex flex-col items-center gap-0.5 text-stone-400 font-bold">
-      <span class="text-lg">🎟️</span>
+      <span class="text-base">🎟️</span>
       <span class="text-[10px]">兌換券</span>
     </button>
   </nav>
@@ -776,8 +874,7 @@
 
   <script>
     // ==================== 版本號與自動更新檢查 ====================
-    // 每次更新 GitHub 上的 index.html 時，修改此版本字串即可通知另一端更新
-    const APP_VERSION = "2026.12.03.3";
+    const APP_VERSION = "2026.12.03.4";
     const SEEN_VERSION_KEY = "ourspace_seen_app_version";
     let pendingRemoteVersion = null;
 
@@ -883,6 +980,7 @@
         me: { emoji: '📚', text: '認真上課中', note: '下課一起吃飯嗎？', time: '剛剛' },
         partner: { emoji: '🥺', text: '好想你喔', note: '今天有點累想抱抱', time: '5分鐘前' }
       },
+      customStatusPresets: [],
       missPing: {
         date: getLocalTodayStr(),
         count: 0,
@@ -891,8 +989,15 @@
         lastTime: '',
         lastSentAt: 0
       },
+      memoFilter: 'all',
       memos: [
-        { id: 201, title: '晚上一起喝水＆吃維他命 💊', date: getLocalTodayStr(), time: '21:30', owner: 'our', done: false, alerted: false }
+        { id: 201, title: '晚上一起喝水＆吃維他命 💊', date: getLocalTodayStr(), time: '21:30', scope: 'together', owner: 'our', done: false, alerted: false },
+        { id: 202, title: '背單字 20 分鐘', date: getLocalTodayStr(), time: '20:00', scope: 'personal', owner: 'me', done: false, alerted: false }
+      ],
+      wishFilter: 'all',
+      wishlist: [
+        { id: 301, category: '✈️ 一起去旅行', title: '一起去海邊看日出', note: '吹海風拍拍立得', done: false, doneDate: '' },
+        { id: 302, category: '🍽️ 必吃清單', title: '吃一頓超澎湃壽喜燒', note: '', done: true, doneDate: getLocalTodayStr() }
       ],
       qaQuestions: [
         '如果這個週末可以瞬間移動，你最想帶對方去哪裡？',
@@ -913,7 +1018,7 @@
       ],
       milestoneFilter: 'all',
       calYear: TODAY.getFullYear(),
-      calMonth: TODAY.getMonth(), // 0-indexed (0~11)
+      calMonth: TODAY.getMonth(),
       selectedDateStr: getLocalTodayStr(),
       timetables: {
         me: [
@@ -949,8 +1054,19 @@
     let appState = JSON.parse(localStorage.getItem('ourspace_merged_v1')) || defaultState;
     appState.role = localStorage.getItem(LOCAL_ROLE_STORAGE_KEY) || appState.role || 'me';
     if (!appState.profiles) appState.profiles = defaultState.profiles;
+    if (!Array.isArray(appState.customStatusPresets)) appState.customStatusPresets = [];
     if (!appState.missPing) appState.missPing = { ...defaultState.missPing };
-    if (!appState.memos) appState.memos = defaultState.memos;
+    if (!appState.memoFilter) appState.memoFilter = 'all';
+    if (!Array.isArray(appState.memos)) {
+      appState.memos = defaultState.memos;
+    } else {
+      appState.memos = appState.memos.map(m => ({
+        ...m,
+        scope: m.scope || (m.owner === 'our' ? 'together' : 'personal')
+      }));
+    }
+    if (!appState.wishFilter) appState.wishFilter = 'all';
+    if (!Array.isArray(appState.wishlist)) appState.wishlist = defaultState.wishlist;
     if (!Array.isArray(appState.qaQuestions) || !appState.qaQuestions.length) appState.qaQuestions = defaultState.qaQuestions;
     if (typeof appState.qaIndex !== 'number') appState.qaIndex = 0;
     if (!appState.timetables) appState.timetables = defaultState.timetables;
@@ -963,7 +1079,6 @@
         ? getDateKey(appState.calYear, appState.calMonth, appState.selectedDay)
         : getLocalTodayStr();
     }
-    // 遷移舊版 day 欄位至 date 欄位
     if (Array.isArray(appState.events)) {
       appState.events = appState.events.map(ev => {
         if (!ev.date && typeof ev.day === 'number') {
@@ -1060,8 +1175,12 @@
             calMonth: remoteDoc.state.calMonth ?? keepCalMonth,
             selectedDateStr: remoteDoc.state.selectedDateStr ?? keepSelectedDateStr
           };
+          if (!Array.isArray(appState.customStatusPresets)) appState.customStatusPresets = [];
           if (!appState.missPing) appState.missPing = { ...defaultState.missPing };
-          if (!appState.memos) appState.memos = [];
+          if (!appState.memoFilter) appState.memoFilter = 'all';
+          if (!Array.isArray(appState.memos)) appState.memos = [];
+          if (!appState.wishFilter) appState.wishFilter = 'all';
+          if (!Array.isArray(appState.wishlist)) appState.wishlist = [];
           if (!Array.isArray(appState.qaQuestions) || !appState.qaQuestions.length) {
             appState.qaQuestions = defaultState.qaQuestions;
           }
@@ -1246,7 +1365,9 @@
       }
     }
 
-    // ==================== 雙人定時備忘錄與到點提醒 ====================
+    // ==================== 備忘錄（個人或一起的）與到點提醒 ====================
+    let memoModalScope = 'together';
+
     function playChimeSound() {
       try {
         const AudioCtx = window.AudioContext || window.webkitAudioContext;
@@ -1289,6 +1410,23 @@
       }
     }
 
+    function selectMemoModalScope(scope) {
+      memoModalScope = scope;
+      const togBtn = document.getElementById('memoScopeBtn-together');
+      const perBtn = document.getElementById('memoScopeBtn-personal');
+      const ownerWrap = document.getElementById('memoOwnerFieldWrap');
+
+      if (scope === 'together') {
+        togBtn.className = 'py-2 rounded-xl text-xs font-black bg-rose-500 text-white transition';
+        perBtn.className = 'py-2 rounded-xl text-xs font-black bg-stone-100 text-stone-500 transition';
+        ownerWrap.classList.add('hidden');
+      } else {
+        perBtn.className = 'py-2 rounded-xl text-xs font-black bg-sky-500 text-white transition';
+        togBtn.className = 'py-2 rounded-xl text-xs font-black bg-stone-100 text-stone-500 transition';
+        ownerWrap.classList.remove('hidden');
+      }
+    }
+
     function openMemoModal() {
       const now = new Date();
       now.setMinutes(now.getMinutes() + 10);
@@ -1297,11 +1435,14 @@
 
       document.getElementById('memoDateInput').value = getLocalTodayStr();
       document.getElementById('memoTimeInput').value = `${hh}:${mm}`;
-      document.getElementById('memoOwnerInput').innerHTML = `
-        <option value="our">💖 提醒我們倆</option>
-        <option value="me">${appState.profiles.me.name} 的備忘</option>
-        <option value="partner">${appState.profiles.partner.name} 的備忘</option>
+      const ownerSel = document.getElementById('memoOwnerInput');
+      ownerSel.innerHTML = `
+        <option value="me">${appState.profiles.me.name} 個人</option>
+        <option value="partner">${appState.profiles.partner.name} 個人</option>
       `;
+      ownerSel.value = appState.role;
+      selectMemoModalScope(appState.memoFilter === 'personal' ? 'personal' : 'together');
+
       document.getElementById('memoModal').classList.remove('hidden');
       document.getElementById('memoModal').classList.add('flex');
     }
@@ -1315,7 +1456,8 @@
       const title = document.getElementById('memoTitleInput').value.trim();
       const date = document.getElementById('memoDateInput').value || getLocalTodayStr();
       const time = document.getElementById('memoTimeInput').value || '12:00';
-      const owner = document.getElementById('memoOwnerInput').value;
+      const scope = memoModalScope;
+      const owner = scope === 'together' ? 'our' : document.getElementById('memoOwnerInput').value;
       if (!title) return alert('請輸入要提醒的事項內容！');
 
       appState.memos.unshift({
@@ -1323,6 +1465,7 @@
         title,
         date,
         time,
+        scope,
         owner,
         done: false,
         alerted: false
@@ -1331,6 +1474,12 @@
       document.getElementById('memoTitleInput').value = '';
       saveState();
       closeMemoModal();
+      renderMemos();
+    }
+
+    function setMemoScopeFilter(filter) {
+      appState.memoFilter = filter;
+      saveState();
       renderMemos();
     }
 
@@ -1352,7 +1501,10 @@
     function showAlarmBanner(memo) {
       const meName = appState.profiles.me.name;
       const ptName = appState.profiles.partner.name;
-      const whoLabel = memo.owner === 'our' ? '💖 雙人提醒' : (memo.owner === 'me' ? `提醒 ${meName}` : `提醒 ${ptName}`);
+      const isTogether = memo.scope === 'together' || memo.owner === 'our';
+      const whoLabel = isTogether
+        ? '💖 一起的提醒'
+        : (memo.owner === 'me' ? `🙋 ${meName} 個人提醒` : `🙋 ${ptName} 個人提醒`);
 
       document.getElementById('alarmBannerMeta').textContent = `⏰ ${memo.time} 時間到了 · ${whoLabel}`;
       document.getElementById('alarmBannerTitle').textContent = memo.title;
@@ -1400,16 +1552,33 @@
       const meName = appState.profiles.me.name;
       const ptName = appState.profiles.partner.name;
       const list = appState.memos || [];
-      const pending = list.filter(m => !m.done).length;
+      const activeFilter = appState.memoFilter || 'all';
+
+      ['all', 'together', 'personal'].forEach(f => {
+        const btn = document.getElementById(`memoFilter-${f}`);
+        if (!btn) return;
+        btn.className = f === activeFilter
+          ? 'px-2.5 py-1 rounded-full text-[11px] font-bold bg-amber-500 text-white transition'
+          : 'px-2.5 py-1 rounded-full text-[11px] font-bold bg-stone-100 text-stone-500 transition';
+      });
+
+      const filtered = list.filter(m => {
+        const isTogether = m.scope === 'together' || m.owner === 'our';
+        if (activeFilter === 'together') return isTogether;
+        if (activeFilter === 'personal') return !isTogether;
+        return true;
+      });
+
+      const pending = filtered.filter(m => !m.done).length;
       document.getElementById('memoPendingCount').textContent = `${pending} 待辦`;
 
       const container = document.getElementById('memoList');
-      if (list.length === 0) {
-        container.innerHTML = `<p class="text-xs text-stone-400 text-center py-3">目前沒有備忘錄，點右上角新增時間提醒 ✨</p>`;
+      if (filtered.length === 0) {
+        container.innerHTML = `<p class="text-xs text-stone-400 text-center py-3">這個分類目前沒有備忘錄 ✨</p>`;
         return;
       }
 
-      const sorted = [...list].sort((a, b) => {
+      const sorted = [...filtered].sort((a, b) => {
         if (a.done !== b.done) return a.done ? 1 : -1;
         return `${a.date} ${a.time}`.localeCompare(`${b.date} ${b.time}`);
       });
@@ -1417,11 +1586,12 @@
       const todayStr = getLocalTodayStr();
 
       container.innerHTML = sorted.map(m => {
-        const whoBadge = m.owner === 'our'
-          ? `<span class="px-1.5 py-0.5 rounded bg-rose-100 text-rose-600 text-[10px] font-black">💖 我們</span>`
+        const isTogether = m.scope === 'together' || m.owner === 'our';
+        const whoBadge = isTogether
+          ? `<span class="px-1.5 py-0.5 rounded bg-rose-100 text-rose-600 text-[10px] font-black">💖 一起的</span>`
           : (m.owner === 'me'
-            ? `<span class="px-1.5 py-0.5 rounded bg-sky-100 text-sky-600 text-[10px] font-black">${meName}</span>`
-            : `<span class="px-1.5 py-0.5 rounded bg-amber-100 text-amber-700 text-[10px] font-black">${ptName}</span>`);
+            ? `<span class="px-1.5 py-0.5 rounded bg-sky-100 text-sky-600 text-[10px] font-black">🙋 ${meName} 個人</span>`
+            : `<span class="px-1.5 py-0.5 rounded bg-purple-100 text-purple-700 text-[10px] font-black">🙋 ${ptName} 個人</span>`);
 
         const dateTag = m.date === todayStr ? '今天' : m.date.slice(5);
         const statusTag = m.done
@@ -1436,7 +1606,7 @@
                 ${m.done ? '✓' : ''}
               </button>
               <div class="min-w-0">
-                <div class="flex items-center gap-1.5">
+                <div class="flex items-center gap-1.5 flex-wrap">
                   ${whoBadge}
                   ${statusTag}
                 </div>
@@ -1447,6 +1617,112 @@
           </div>
         `;
       }).join('');
+    }
+
+    // ==================== 雙人願望清單 ====================
+    function renderWishlistSummary() {
+      const list = appState.wishlist || [];
+      const doneCount = list.filter(w => w.done).length;
+      const summaryEl = document.getElementById('homeWishSummary');
+      if (summaryEl) summaryEl.textContent = `${doneCount} / ${list.length} 已實現`;
+
+      const pillEl = document.getElementById('wishBadgePill');
+      if (pillEl) pillEl.textContent = `${doneCount} / ${list.length} 完成`;
+
+      const subEl = document.getElementById('wishStatsSubtitle');
+      if (subEl) {
+        subEl.textContent = list.length > 0
+          ? `已實現 ${doneCount} 項，還有 ${list.length - doneCount} 項等著一起完成`
+          : '一起把想做的事逐一實現';
+      }
+    }
+
+    function setWishFilter(filter) {
+      appState.wishFilter = filter;
+      saveState();
+      renderWishlist();
+    }
+
+    function addWishItem() {
+      const category = document.getElementById('wishCategoryInput').value;
+      const title = document.getElementById('wishTitleInput').value.trim();
+      const note = document.getElementById('wishNoteInput').value.trim();
+      if (!title) return alert('請輸入願望內容！');
+
+      appState.wishlist.unshift({
+        id: Date.now(),
+        category,
+        title,
+        note,
+        done: false,
+        doneDate: ''
+      });
+
+      document.getElementById('wishTitleInput').value = '';
+      document.getElementById('wishNoteInput').value = '';
+      saveState();
+      renderWishlist();
+    }
+
+    function toggleWishDone(id) {
+      const item = appState.wishlist.find(w => w.id === id);
+      if (!item) return;
+      item.done = !item.done;
+      item.doneDate = item.done ? getLocalTodayStr() : '';
+      saveState();
+      renderWishlist();
+    }
+
+    function deleteWishItem(id) {
+      appState.wishlist = appState.wishlist.filter(w => w.id !== id);
+      saveState();
+      renderWishlist();
+    }
+
+    function renderWishlist() {
+      renderWishlistSummary();
+      const list = appState.wishlist || [];
+      const activeFilter = appState.wishFilter || 'all';
+
+      ['all', 'todo', 'done'].forEach(f => {
+        const btn = document.getElementById(`wishFilter-${f}`);
+        if (!btn) return;
+        btn.className = f === activeFilter
+          ? 'px-3 py-1.5 rounded-full text-xs font-bold bg-rose-500 text-white transition shrink-0'
+          : 'px-3 py-1.5 rounded-full text-xs font-bold bg-white text-stone-500 border border-stone-200 transition shrink-0';
+      });
+
+      const filtered = list.filter(w => {
+        if (activeFilter === 'todo') return !w.done;
+        if (activeFilter === 'done') return w.done;
+        return true;
+      });
+
+      const container = document.getElementById('wishListContainer');
+      if (filtered.length === 0) {
+        container.innerHTML = `<p class="text-xs text-stone-400 text-center py-6 bg-white rounded-3xl border border-pink-100">目前沒有符合的願望，快新增一個吧 🌟</p>`;
+        return;
+      }
+
+      container.innerHTML = filtered.map(w => `
+        <div class="bg-white rounded-3xl p-3.5 border ${w.done ? 'border-emerald-100 bg-emerald-50/20 opacity-75' : 'border-pink-100'} soft-shadow flex items-center justify-between gap-2.5">
+          <div class="flex items-start gap-2.5 min-w-0">
+            <button onclick="toggleWishDone(${w.id})"
+              class="mt-0.5 w-5 h-5 rounded-full border-2 ${w.done ? 'bg-emerald-500 border-emerald-500 text-white' : 'border-pink-400 bg-white'} flex items-center justify-center text-[11px] font-black shrink-0 transition">
+              ${w.done ? '✓' : ''}
+            </button>
+            <div class="min-w-0">
+              <div class="flex items-center gap-1.5 flex-wrap">
+                <span class="px-2 py-0.5 rounded-full bg-pink-50 text-pink-600 text-[10px] font-black">${w.category}</span>
+                ${w.done && w.doneDate ? `<span class="text-[10px] text-emerald-600 font-bold">✨ ${w.doneDate} 實現</span>` : ''}
+              </div>
+              <p class="text-xs font-black text-stone-800 mt-1 ${w.done ? 'line-through text-stone-400' : ''}">${w.title}</p>
+              ${w.note ? `<p class="text-[11px] text-stone-400 mt-0.5 truncate">${w.note}</p>` : ''}
+            </div>
+          </div>
+          <button onclick="deleteWishItem(${w.id})" class="px-2 py-1 text-xs text-stone-300 hover:text-red-400 shrink-0">✕</button>
+        </div>
+      `).join('');
     }
 
     // ==================== 頭像與暱稱輔助與編輯 ====================
@@ -1649,14 +1925,23 @@
       renderHeroMilestone(); renderMilestonesPage();
     }
 
-    // ==================== 2. 雙人狀態 & 每日一問 ====================
-    const statusPresets = [
+    // ==================== 2. 雙人狀態（含自訂新增） & 每日一問 ====================
+    const defaultStatusPresets = [
       { emoji: '📚', text: '上課中', note: '下課再密你！' },
       { emoji: '🥺', text: '想你了', note: '想聽你的聲音' },
       { emoji: '🍜', text: '肚子餓', note: '等下要吃什麼？' },
       { emoji: '😴', text: '累爆躺平', note: '充電模式啟動' },
       { emoji: '🏃', text: '運動中', note: '流汗完就去找你' }
     ];
+
+    function getAllStatusPresets() {
+      const customs = (appState.customStatusPresets || []).map((c, idx) => ({
+        ...c,
+        isCustom: true,
+        customIdx: idx
+      }));
+      return [...customs, ...defaultStatusPresets.map(d => ({ ...d, isCustom: false }))];
+    }
 
     function renderStatusSection() {
       const meName = appState.profiles.me.name;
@@ -1675,19 +1960,57 @@
       document.getElementById('partnerStatusNote').textContent = partner.note;
       document.getElementById('partnerStatusTime').textContent = partner.time;
 
-      document.getElementById('statusQuickList').innerHTML = statusPresets.map((s, idx) => `
-        <button onclick="setQuickStatus(${idx})"
-          class="shrink-0 px-3 py-1.5 rounded-xl bg-stone-50 hover:bg-rose-50 border border-stone-200 text-xs font-bold text-stone-700 active:scale-95 transition">
-          ${s.emoji} ${s.text}
-        </button>
+      const allPresets = getAllStatusPresets();
+      document.getElementById('statusQuickList').innerHTML = allPresets.map((s, idx) => `
+        <div class="shrink-0 inline-flex items-center rounded-xl ${
+          s.isCustom ? 'bg-rose-50/90 border border-rose-200' : 'bg-stone-50 border border-stone-200'
+        } text-xs font-bold text-stone-700 overflow-hidden">
+          <button type="button" onclick="setQuickStatus(${idx})"
+            class="px-3 py-1.5 hover:bg-rose-50/50 active:scale-95 transition">
+            ${s.emoji} ${s.text}
+          </button>
+          ${s.isCustom ? `<button type="button" onclick="removeCustomStatus(${s.customIdx})" class="pr-2 py-1.5 text-[10px] text-rose-400 hover:text-red-500" title="刪除自訂狀態">✕</button>` : ''}
+        </div>
       `).join('');
 
       renderMissSection();
     }
 
+    function addCustomStatus() {
+      const emoji = document.getElementById('customStatusEmojiInput').value.trim() || '🧸';
+      const text = document.getElementById('customStatusTextInput').value.trim();
+      const note = document.getElementById('customStatusNoteInput').value.trim() || '更新了狀態';
+      if (!text) return alert('請輸入狀態名稱！');
+
+      if (!Array.isArray(appState.customStatusPresets)) appState.customStatusPresets = [];
+      appState.customStatusPresets.unshift({ emoji, text, note });
+      appState.status[appState.role] = { emoji, text, note, time: '剛剛' };
+
+      document.getElementById('customStatusTextInput').value = '';
+      document.getElementById('customStatusNoteInput').value = '';
+      saveState();
+      renderStatusSection();
+    }
+
+    function removeCustomStatus(customIdx) {
+      if (!Array.isArray(appState.customStatusPresets)) return;
+      appState.customStatusPresets.splice(customIdx, 1);
+      saveState();
+      renderStatusSection();
+    }
+
     function setQuickStatus(idx) {
-      appState.status[appState.role] = { ...statusPresets[idx], time: '剛剛' };
-      saveState(); renderStatusSection();
+      const allPresets = getAllStatusPresets();
+      const picked = allPresets[idx];
+      if (!picked) return;
+      appState.status[appState.role] = {
+        emoji: picked.emoji,
+        text: picked.text,
+        note: picked.note,
+        time: '剛剛'
+      };
+      saveState();
+      renderStatusSection();
     }
 
     function renderQaSection() {
@@ -1905,7 +2228,7 @@
 
       const grid = document.getElementById('calendarGrid');
       const daysInMonth = new Date(year, monthIndex + 1, 0).getDate();
-      const startOffset = new Date(year, monthIndex, 1).getDay(); // 0(日)~6(六)
+      const startOffset = new Date(year, monthIndex, 1).getDay();
       const realTodayStr = getLocalTodayStr();
 
       let html = '';
@@ -2155,7 +2478,6 @@
         else if (r.payer === 'aa') { meTotal += Math.round(r.amount / 2); partnerTotal += Math.round(r.amount / 2); }
       });
 
-      document.getElementById('homeFoodTotal').textContent = `NT$ ${totalAll.toLocaleString()}`;
       document.getElementById('totalSpendBadge').textContent = `累計 NT$ ${totalAll.toLocaleString()}`;
       document.getElementById('meTotalText').textContent = `NT$ ${meTotal.toLocaleString()}`;
       document.getElementById('partnerTotalText').textContent = `NT$ ${partnerTotal.toLocaleString()}`;
@@ -2241,7 +2563,7 @@
 
     // ==================== 導覽與視角切換 ====================
     function switchTab(tabName) {
-      ['home', 'milestones', 'calendar', 'food', 'coupons'].forEach(t => {
+      ['home', 'milestones', 'calendar', 'wishlist', 'food', 'coupons'].forEach(t => {
         document.getElementById(`tab-${t}`).classList.toggle('hidden', t !== tabName);
         document.getElementById(`nav-${t}`).className = t === tabName
           ? 'flex flex-col items-center gap-0.5 text-rose-500 font-black'
@@ -2264,12 +2586,14 @@
       updatePerspectiveUI();
       renderHeroMilestone();
       renderTodayTimetableBanner();
+      renderWishlistSummary();
       renderMemos();
       updateNotifPermissionBanner();
       renderMilestonesPage();
       renderStatusSection();
       renderQaSection();
       renderCalendar();
+      renderWishlist();
       renderWheel();
       updatePayerButtons();
       renderMealRecordsAndStats();
