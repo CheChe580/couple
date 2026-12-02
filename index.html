@@ -31,6 +31,9 @@
     .animate-tear {
       animation: tearOff 0.45s ease forwards;
     }
+    .wheel-transition {
+      transition: transform 3.2s cubic-bezier(0.17, 0.89, 0.24, 1);
+    }
     .hide-scrollbar::-webkit-scrollbar { display: none; }
     .hide-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
   </style>
@@ -38,19 +41,25 @@
 <body class="min-h-screen pb-24 max-w-md mx-auto relative overflow-x-hidden">
 
   <!-- 頂部導覽列 -->
-  <header class="sticky top-0 z-30 bg-[#FFF9F5]/90 backdrop-blur-md px-5 pt-4 pb-3 flex items-center justify-between border-b border-rose-100/70">
-    <div class="flex items-center gap-2">
-      <span class="text-2xl">🧸</span>
-      <div>
-        <h1 class="font-black text-lg tracking-tight text-rose-950">OurSpace</h1>
-        <p class="text-[11px] text-rose-400 font-medium" id="headerSubtitle">專屬你們的小宇宙</p>
+  <header class="sticky top-0 z-30 bg-[#FFF9F5]/90 backdrop-blur-md px-4 pt-3.5 pb-2.5 flex items-center justify-between border-b border-rose-100/70 gap-1.5">
+    <div class="flex items-center gap-2 min-w-0">
+      <span class="text-2xl shrink-0">🧸</span>
+      <div class="min-w-0">
+        <h1 class="font-black text-base tracking-tight text-rose-950 truncate">OurSpace</h1>
+        <p class="text-[10px] text-rose-400 font-medium truncate">專屬你們的小宇宙</p>
       </div>
     </div>
-    <button onclick="togglePerspective()" id="perspectiveBtn"
-      class="flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-bold bg-white border border-rose-200 text-rose-600 shadow-sm active:scale-95 transition">
-      <span id="roleDot" class="w-2 h-2 rounded-full bg-sky-500"></span>
-      <span id="roleLabel">視角：我</span>
-    </button>
+    <div class="flex items-center gap-1.5 shrink-0">
+      <button onclick="openProfileModal()"
+        class="px-2.5 py-1.5 rounded-full text-[11px] font-bold bg-white border border-rose-200 text-stone-600 shadow-xs active:scale-95 transition">
+        👤 頭像暱稱
+      </button>
+      <button onclick="togglePerspective()" id="perspectiveBtn"
+        class="flex items-center gap-1.5 px-2.5 py-1.5 rounded-full text-[11px] font-bold bg-white border border-rose-200 text-rose-600 shadow-xs active:scale-95 transition">
+        <span id="roleAvatarSlot"></span>
+        <span id="roleLabel" class="max-w-[68px] truncate">視角：我</span>
+      </button>
+    </div>
   </header>
 
   <!-- 主內容區 -->
@@ -69,7 +78,7 @@
               <span id="heroDaysNum" class="text-5xl font-black tracking-tight">0</span>
               <span class="text-base font-bold opacity-95">天</span>
             </div>
-            <p id="heroTitleText" class="text-xs font-bold mt-1.5 opacity-95">交往紀念日 · 2025-10-01</p>
+            <p id="heroTitleText" class="text-xs font-bold mt-1.5 opacity-95">交往紀念日</p>
           </div>
           <button onclick="switchTab('milestones')" class="px-3 py-1.5 rounded-2xl bg-white/20 hover:bg-white/30 text-xs font-bold backdrop-blur-sm transition">
             全部里程碑 ›
@@ -88,17 +97,24 @@
         </div>
       </div>
 
-      <!-- 最近約會倒數提醒條 -->
-      <div onclick="switchTab('calendar')" class="bg-white rounded-2xl p-3.5 border border-rose-100 soft-shadow flex items-center justify-between cursor-pointer active:scale-[0.99] transition">
-        <div class="flex items-center gap-3">
-          <div class="w-10 h-10 rounded-2xl bg-rose-50 flex items-center justify-center text-xl">🗓️</div>
-          <div>
-            <p class="text-[11px] text-rose-400 font-bold">下一場共同約會</p>
-            <p id="nextDateTitle" class="text-sm font-black text-stone-800">週末看電影＆吃拉麵</p>
+      <!-- 今日課表 & 餐費速覽雙小卡 -->
+      <div class="grid grid-cols-2 gap-2.5">
+        <div onclick="switchTab('calendar')" class="bg-white rounded-2xl p-3 border border-sky-100 soft-shadow cursor-pointer active:scale-[0.98] transition">
+          <div class="flex items-center justify-between">
+            <span class="text-base">🎓</span>
+            <span class="text-[10px] font-bold text-sky-500">課表 ›</span>
           </div>
+          <p class="text-[10px] text-stone-400 font-bold mt-1" id="todayClassHeader">今日課表</p>
+          <p id="todayClassSummary" class="text-xs font-black text-stone-800 truncate mt-0.5">點擊查看</p>
         </div>
-        <div class="text-right">
-          <span id="nextDateCountdown" class="inline-block px-2.5 py-1 rounded-xl bg-rose-500 text-white text-xs font-black">還有 3 天</span>
+
+        <div onclick="switchTab('food')" class="bg-white rounded-2xl p-3 border border-amber-100 soft-shadow cursor-pointer active:scale-[0.98] transition">
+          <div class="flex items-center justify-between">
+            <span class="text-base">🍽️</span>
+            <span class="text-[10px] font-bold text-amber-500">轉盤＆記帳 ›</span>
+          </div>
+          <p class="text-[10px] text-stone-400 font-bold mt-1">雙人累計餐費</p>
+          <p id="homeFoodTotal" class="text-xs font-black text-stone-800 truncate mt-0.5">NT$ 0</p>
         </div>
       </div>
 
@@ -106,44 +122,43 @@
       <div class="bg-white rounded-3xl p-4 border border-rose-100 soft-shadow space-y-3">
         <div class="flex items-center justify-between">
           <h2 class="text-sm font-black text-stone-800">🟢 雙人即時狀態同步</h2>
-          <span class="text-[11px] text-stone-400">點擊下方切換你的狀態</span>
+          <span class="text-[11px] text-stone-400">點擊下方切換狀態</span>
         </div>
 
         <div class="grid grid-cols-2 gap-2.5">
           <!-- 我 -->
           <div class="rounded-2xl bg-sky-50/80 border border-sky-100 p-3">
             <div class="flex items-center justify-between mb-1">
-              <span class="text-[11px] font-bold text-sky-600">👦 我</span>
-              <span id="meStatusTime" class="text-[10px] text-sky-400">剛剛</span>
+              <div class="flex items-center gap-1 min-w-0" id="homeMeTag"></div>
+              <span id="meStatusTime" class="text-[10px] text-sky-400 shrink-0">剛剛</span>
             </div>
-            <div class="flex items-center gap-1.5">
+            <div class="flex items-center gap-1.5 mt-1">
               <span id="meStatusEmoji" class="text-xl">📚</span>
-              <span id="meStatusText" class="text-xs font-black text-stone-800">認真上課中</span>
+              <span id="meStatusText" class="text-xs font-black text-stone-800 truncate">認真上課中</span>
             </div>
             <p id="meStatusNote" class="text-[11px] text-stone-500 mt-1 truncate">下課一起吃飯嗎？</p>
           </div>
           <!-- 對方 -->
           <div class="rounded-2xl bg-rose-50/80 border border-rose-100 p-3">
             <div class="flex items-center justify-between mb-1">
-              <span class="text-[11px] font-bold text-rose-600">👧 寶貝</span>
-              <span id="partnerStatusTime" class="text-[10px] text-rose-400">5分鐘前</span>
+              <div class="flex items-center gap-1 min-w-0" id="homePartnerTag"></div>
+              <span id="partnerStatusTime" class="text-[10px] text-rose-400 shrink-0">5分鐘前</span>
             </div>
-            <div class="flex items-center gap-1.5">
+            <div class="flex items-center gap-1.5 mt-1">
               <span id="partnerStatusEmoji" class="text-xl">🥺</span>
-              <span id="partnerStatusText" class="text-xs font-black text-stone-800">好想你喔</span>
+              <span id="partnerStatusText" class="text-xs font-black text-stone-800 truncate">好想你喔</span>
             </div>
             <p id="partnerStatusNote" class="text-[11px] text-stone-500 mt-1 truncate">今天有點累想抱抱</p>
           </div>
         </div>
 
-        <!-- 快速狀態按鈕列 -->
         <div class="flex gap-2 overflow-x-auto hide-scrollbar pt-1" id="statusQuickList"></div>
       </div>
 
       <!-- 每日一問（默契解鎖） -->
       <div class="bg-white rounded-3xl p-4 border border-amber-100 soft-shadow space-y-3">
         <div class="flex items-center justify-between">
-          <span class="px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-700 text-[11px] font-black">💌 每日一問 · 雙方填寫後解鎖</span>
+          <span class="px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-700 text-[11px] font-black">💌 每日一問 · 雙方填寫解鎖</span>
           <span class="text-[11px] text-stone-400" id="qaUnlockStatus">待解鎖</span>
         </div>
         <p class="text-sm font-black text-stone-800" id="qaQuestion">「如果這個週末可以瞬間移動，你最想帶對方去哪裡？」</p>
@@ -156,12 +171,12 @@
         </div>
 
         <div id="qaAnswersDisplay" class="space-y-2 hidden">
-          <div class="p-2.5 rounded-xl bg-sky-50 text-xs">
-            <span class="font-bold text-sky-600">👦 我：</span>
+          <div class="p-2.5 rounded-xl bg-sky-50 text-xs flex items-center gap-1.5">
+            <span id="qaMeLabel" class="font-bold text-sky-600 shrink-0"></span>
             <span id="qaMeAns" class="text-stone-700"></span>
           </div>
-          <div class="p-2.5 rounded-xl bg-rose-50 text-xs">
-            <span class="font-bold text-rose-600">👧 寶貝：</span>
+          <div class="p-2.5 rounded-xl bg-rose-50 text-xs flex items-center gap-1.5">
+            <span id="qaPartnerLabel" class="font-bold text-rose-600 shrink-0"></span>
             <span id="qaPartnerAns" class="text-stone-700"></span>
           </div>
         </div>
@@ -181,7 +196,6 @@
         </button>
       </div>
 
-      <!-- 篩選膠囊 -->
       <div class="flex gap-2">
         <button onclick="setMilestoneFilter('all')" id="msFilter-all"
           class="px-3 py-1.5 rounded-full text-xs font-bold bg-rose-500 text-white transition">全部</button>
@@ -191,82 +205,298 @@
           class="px-3 py-1.5 rounded-full text-xs font-bold bg-white text-stone-500 border border-stone-200 transition">即將到來（倒數）</button>
       </div>
 
-      <!-- 里程碑卡片清單 -->
       <div id="milestoneList" class="space-y-3"></div>
     </section>
 
-    <!-- ==================== TAB 3：共同行事曆 ==================== -->
+    <!-- ==================== TAB 3：共同行事曆 ＆ 課表 ==================== -->
     <section id="tab-calendar" class="space-y-4 hidden">
+      <!-- 課表上傳與管理卡片 -->
+      <div class="bg-gradient-to-r from-sky-50 to-rose-50 rounded-3xl p-4 border border-rose-100 soft-shadow flex items-center justify-between gap-2">
+        <div>
+          <h2 class="text-sm font-black text-stone-800">🎓 雙人學期課表同步</h2>
+          <p class="text-[11px] text-stone-500 mt-0.5" id="timetableStatsText">已匯入：0 堂</p>
+        </div>
+        <button onclick="openTimetableModal()"
+          class="px-3.5 py-2 rounded-2xl bg-sky-500 text-white text-xs font-black shadow-sm active:scale-95 transition shrink-0">
+          📤 上傳 / 管理課表
+        </button>
+      </div>
+
+      <!-- 月曆主體 -->
       <div class="bg-white rounded-3xl p-4 border border-rose-100 soft-shadow">
         <div class="flex items-center justify-between mb-3">
           <h2 class="text-base font-black text-stone-800" id="calMonthTitle">2026年 12月</h2>
           <button onclick="openEventModal()" class="px-3 py-1.5 rounded-xl bg-rose-500 text-white text-xs font-black">＋ 新增行程</button>
         </div>
-        <!-- 圖例 -->
-        <div class="flex gap-3 text-[11px] font-bold mb-3 text-stone-500">
-          <span class="flex items-center gap-1"><i class="w-2 h-2 rounded-full bg-sky-500 inline-block"></i>我的</span>
-          <span class="flex items-center gap-1"><i class="w-2 h-2 rounded-full bg-amber-500 inline-block"></i>對方</span>
-          <span class="flex items-center gap-1"><i class="w-2 h-2 rounded-full bg-rose-500 inline-block"></i>共同約會</span>
-        </div>
-        <!-- 星期標頭 -->
+        <div class="flex flex-wrap gap-3 text-[11px] font-bold mb-3 text-stone-500" id="calLegend"></div>
         <div class="grid grid-cols-7 text-center text-[11px] font-bold text-stone-400 mb-1">
           <span>日</span><span>一</span><span>二</span><span>三</span><span>四</span><span>五</span><span>六</span>
         </div>
-        <!-- 日期格子 -->
         <div id="calendarGrid" class="grid grid-cols-7 gap-1 text-center"></div>
       </div>
 
-      <!-- 選定日期行程與共同空檔 -->
+      <!-- 選定日期行程＋課表＋共同空檔 -->
       <div class="bg-white rounded-3xl p-4 border border-rose-100 soft-shadow space-y-3">
-        <div class="flex items-center justify-between">
-          <h3 class="text-sm font-black text-stone-800" id="selectedDateLabel">12月5日 行程</h3>
-          <span id="freeTimeBadge" class="px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-600 text-[11px] font-bold">✨ 18:00 後共同空檔</span>
+        <div class="flex items-center justify-between gap-2">
+          <h3 class="text-sm font-black text-stone-800" id="selectedDateLabel">12月3日 行程與課表</h3>
+          <span id="freeTimeBadge" class="px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-600 text-[10px] font-black">✨ 共同空檔計算中</span>
         </div>
         <div id="dayEventsList" class="space-y-2"></div>
       </div>
     </section>
 
-    <!-- ==================== TAB 4：兌換券＆轉盤 ==================== -->
-    <section id="tab-fun" class="space-y-4 hidden">
-      <!-- 約會轉盤 -->
-      <div class="bg-white rounded-3xl p-4 border border-rose-100 soft-shadow text-center space-y-3">
-        <h2 class="text-sm font-black text-stone-800">🎡 今天約會吃什麼？幸運轉盤</h2>
-        <div class="py-4 px-3 rounded-2xl bg-gradient-to-r from-amber-50 via-rose-50 to-pink-50 border border-rose-100">
-          <p id="rouletteResult" class="text-xl font-black text-rose-600">點擊下方按鈕開始抽籤！</p>
+    <!-- ==================== TAB 4：美食轉盤 ＆ 誰付錢記帳 ==================== -->
+    <section id="tab-food" class="space-y-4 hidden">
+      <!-- 美食幸運轉盤 -->
+      <div class="bg-white rounded-3xl p-5 border border-rose-100 soft-shadow space-y-4 text-center">
+        <div class="flex items-center justify-between">
+          <h2 class="text-sm font-black text-stone-800">🎡 今天吃什麼？美食幸運轉盤</h2>
+          <button onclick="toggleEditOptions()" class="px-2.5 py-1 rounded-full bg-rose-50 text-rose-500 text-[11px] font-bold">
+            ⚙️ 編輯菜單
+          </button>
         </div>
-        <div class="flex gap-2 justify-center">
-          <button onclick="spinRoulette()" class="px-5 py-2.5 rounded-2xl bg-rose-500 text-white text-xs font-black shadow-sm active:scale-95 transition">🎲 幫我們決定</button>
-          <button id="addRouletteToCalBtn" onclick="addRouletteEvent()" class="hidden px-4 py-2.5 rounded-2xl bg-amber-500 text-white text-xs font-black active:scale-95 transition">＋ 加入今晚約會</button>
+
+        <div class="relative w-56 h-56 mx-auto flex items-center justify-center">
+          <div class="absolute -top-2 z-20 text-2xl drop-shadow">🔻</div>
+          <div id="wheelWrapper" class="w-full h-full rounded-full border-4 border-rose-200 shadow-inner overflow-hidden wheel-transition">
+            <svg id="wheelSvg" viewBox="0 0 200 200" class="w-full h-full"></svg>
+          </div>
+          <button onclick="spinWheel()"
+            class="absolute z-10 w-14 h-14 rounded-full bg-gradient-to-br from-rose-500 to-orange-400 text-white font-black text-xs shadow-lg border-4 border-white active:scale-90 transition flex flex-col items-center justify-center leading-tight">
+            <span>GO!</span>
+            <span class="text-[9px] font-bold opacity-90">轉一下</span>
+          </button>
+        </div>
+
+        <div class="py-2 px-3 rounded-2xl bg-gradient-to-r from-amber-50 via-rose-50 to-pink-50 border border-rose-100">
+          <p id="spinResultText" class="text-xs font-black text-rose-600">點擊中間 GO! 決定這餐吃什麼</p>
+        </div>
+
+        <!-- 可展開的菜單編輯區 -->
+        <div id="optionsEditor" class="hidden pt-2 border-t border-stone-100 text-left space-y-2">
+          <p class="text-[11px] font-black text-stone-600">自訂轉盤選項（點標籤可刪除）：</p>
+          <div id="optionTags" class="flex flex-wrap gap-1.5"></div>
+          <div class="flex gap-2">
+            <input id="newOptionInput" type="text" placeholder="新增餐廳（如：八方雲集、壽司郎）"
+              class="flex-1 text-xs px-3 py-2 rounded-xl bg-stone-50 border border-stone-200 focus:outline-none focus:border-rose-400" />
+            <button onclick="addFoodOption()" class="px-3.5 py-2 rounded-xl bg-rose-500 text-white text-xs font-black">新增</button>
+          </div>
         </div>
       </div>
 
-      <!-- 情侶兌換券 -->
-      <div class="space-y-2.5">
-        <div class="flex items-center justify-between">
-          <h2 class="text-sm font-black text-stone-800">🎟️ 情侶專屬兌換券</h2>
-          <button onclick="addNewCoupon()" class="text-xs font-bold text-rose-500">＋ 製作新票券</button>
+      <!-- 紀錄這一餐誰付錢 -->
+      <div class="bg-white rounded-3xl p-4 border border-rose-100 soft-shadow space-y-3">
+        <h2 class="text-sm font-black text-stone-800">💸 紀錄這一餐誰付錢</h2>
+
+        <div class="grid grid-cols-3 gap-2">
+          <button type="button" onclick="selectPayer('me')" id="payer-me"
+            class="py-2 px-1.5 rounded-2xl text-xs font-black bg-sky-500 text-white shadow-sm transition flex items-center justify-center gap-1.5 truncate"></button>
+          <button type="button" onclick="selectPayer('partner')" id="payer-partner"
+            class="py-2 px-1.5 rounded-2xl text-xs font-black bg-stone-100 text-stone-500 transition flex items-center justify-center gap-1.5 truncate"></button>
+          <button type="button" onclick="selectPayer('aa')" id="payer-aa"
+            class="py-2 px-1.5 rounded-2xl text-xs font-black bg-stone-100 text-stone-500 transition flex items-center justify-center gap-1 truncate">
+            <span>🤝</span><span>各自付 AA</span>
+          </button>
         </div>
-        <div id="couponList" class="space-y-2.5"></div>
+
+        <input id="mealNameInput" type="text" placeholder="這餐吃什麼？（轉盤抽中會自動填入）"
+          class="w-full text-xs px-3.5 py-2.5 rounded-xl bg-stone-50 border border-stone-200 focus:outline-none focus:border-rose-400" />
+
+        <div class="flex gap-2">
+          <div class="relative flex-1">
+            <span class="absolute left-3.5 top-2.5 text-xs font-black text-stone-400">NT$</span>
+            <input id="mealAmountInput" type="number" inputmode="numeric" placeholder="輸入金額"
+              class="w-full text-xs pl-11 pr-3.5 py-2.5 rounded-xl bg-stone-50 border border-stone-200 font-bold focus:outline-none focus:border-rose-400" />
+          </div>
+          <button onclick="saveMealRecord()"
+            class="px-5 py-2.5 rounded-xl bg-rose-500 text-white text-xs font-black shadow-sm active:scale-95 transition shrink-0">
+            ＋ 記一筆
+          </button>
+        </div>
       </div>
+
+      <!-- 雙人餐費統計與歷史明細 -->
+      <div class="bg-white rounded-3xl p-4 border border-rose-100 soft-shadow space-y-3.5">
+        <div class="flex items-center justify-between">
+          <h2 class="text-sm font-black text-stone-800">📊 雙人餐費統計</h2>
+          <span id="totalSpendBadge" class="text-xs font-black text-rose-500">累計 NT$ 0</span>
+        </div>
+
+        <div class="grid grid-cols-2 gap-2.5">
+          <div class="p-3 rounded-2xl bg-sky-50/80 border border-sky-100">
+            <div class="flex items-center gap-1.5" id="meStatHeader"></div>
+            <p id="meTotalText" class="text-base font-black text-stone-800 mt-1">NT$ 0</p>
+            <p id="meCountText" class="text-[10px] text-sky-500 mt-0.5">主動請客 0 餐</p>
+          </div>
+          <div class="p-3 rounded-2xl bg-rose-50/80 border border-rose-100">
+            <div class="flex items-center gap-1.5" id="partnerStatHeader"></div>
+            <p id="partnerTotalText" class="text-base font-black text-stone-800 mt-1">NT$ 0</p>
+            <p id="partnerCountText" class="text-[10px] text-rose-500 mt-0.5">主動請客 0 餐</p>
+          </div>
+        </div>
+
+        <div class="space-y-1">
+          <div class="flex justify-between text-[10px] font-bold text-stone-400">
+            <span id="meRatioLabel">我 50%</span>
+            <span id="partnerRatioLabel">寶貝 50%</span>
+          </div>
+          <div class="w-full h-2.5 bg-rose-200 rounded-full overflow-hidden flex">
+            <div id="meRatioBar" class="h-full bg-sky-400 transition-all duration-500" style="width: 50%"></div>
+          </div>
+        </div>
+
+        <div class="pt-2 border-t border-stone-100 space-y-2">
+          <p class="text-xs font-black text-stone-700">最近用餐紀錄</p>
+          <div id="recordsList" class="space-y-2 max-h-60 overflow-y-auto"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 5：情侶兌換券 ==================== -->
+    <section id="tab-coupons" class="space-y-3 hidden">
+      <div class="flex items-center justify-between">
+        <div>
+          <h2 class="text-base font-black text-stone-800">🎟️ 情侶專屬兌換券</h2>
+          <p class="text-xs text-stone-400">隨時發送甜蜜特權，點擊核銷留紀錄</p>
+        </div>
+        <button onclick="addNewCoupon()"
+          class="px-3.5 py-2 rounded-2xl bg-rose-500 text-white text-xs font-black shadow-sm active:scale-95 transition">
+          ＋ 製作票券
+        </button>
+      </div>
+      <div id="couponList" class="space-y-2.5"></div>
     </section>
 
   </main>
 
-  <!-- 新增紀念日／里程碑彈窗 -->
-  <div id="milestoneModal" class="fixed inset-0 z-50 bg-black/40 backdrop-blur-xs hidden items-end sm:items-center justify-center p-4">
+  <!-- ==================== 彈窗 1：編輯雙人頭像與暱稱 ==================== -->
+  <div id="profileModal" class="fixed inset-0 z-50 bg-black/45 backdrop-blur-xs hidden items-end sm:items-center justify-center p-4">
+    <div class="bg-white w-full max-w-md rounded-3xl p-5 space-y-4 shadow-xl max-h-[90vh] overflow-y-auto">
+      <div class="flex items-center justify-between">
+        <h3 class="text-base font-black text-stone-800">👤 設定雙人頭像與暱稱</h3>
+        <button onclick="closeProfileModal()" class="text-stone-400 text-lg font-bold">✕</button>
+      </div>
+
+      <!-- 成員一 -->
+      <div class="p-3.5 rounded-2xl bg-sky-50/70 border border-sky-100 space-y-2.5">
+        <p class="text-xs font-black text-sky-700">成員一（藍色標籤）</p>
+        <div class="flex items-center gap-3">
+          <div id="previewAvatar-me" class="w-14 h-14 rounded-full bg-white border-2 border-sky-200 flex items-center justify-center text-2xl overflow-hidden shrink-0">👦</div>
+          <div class="flex-1 space-y-1.5">
+            <input id="inputName-me" type="text" maxlength="10" placeholder="輸入暱稱"
+              class="w-full text-xs px-3 py-2 rounded-xl bg-white border border-sky-200 font-bold" />
+            <label class="inline-block px-3 py-1 rounded-lg bg-sky-500 text-white text-[11px] font-bold cursor-pointer active:scale-95 transition">
+              📷 從相簿選照片
+              <input type="file" accept="image/*" class="hidden" onchange="handleAvatarUpload(event, 'me')" />
+            </label>
+          </div>
+        </div>
+        <div class="flex gap-1.5 flex-wrap pt-1">
+          <span class="text-[10px] text-sky-600 font-bold self-center mr-1">或選圖示：</span>
+          <button type="button" onclick="setEmojiAvatar('me','👦')" class="w-7 h-7 rounded-full bg-white border border-sky-100 text-sm">👦</button>
+          <button type="button" onclick="setEmojiAvatar('me','🐻')" class="w-7 h-7 rounded-full bg-white border border-sky-100 text-sm">🐻</button>
+          <button type="button" onclick="setEmojiAvatar('me','🐶')" class="w-7 h-7 rounded-full bg-white border border-sky-100 text-sm">🐶</button>
+          <button type="button" onclick="setEmojiAvatar('me','🦊')" class="w-7 h-7 rounded-full bg-white border border-sky-100 text-sm">🦊</button>
+          <button type="button" onclick="setEmojiAvatar('me','🦖')" class="w-7 h-7 rounded-full bg-white border border-sky-100 text-sm">🦖</button>
+          <button type="button" onclick="setEmojiAvatar('me','😎')" class="w-7 h-7 rounded-full bg-white border border-sky-100 text-sm">😎</button>
+        </div>
+      </div>
+
+      <!-- 成員二 -->
+      <div class="p-3.5 rounded-2xl bg-rose-50/70 border border-rose-100 space-y-2.5">
+        <p class="text-xs font-black text-rose-700">成員二（粉色標籤）</p>
+        <div class="flex items-center gap-3">
+          <div id="previewAvatar-partner" class="w-14 h-14 rounded-full bg-white border-2 border-rose-200 flex items-center justify-center text-2xl overflow-hidden shrink-0">👧</div>
+          <div class="flex-1 space-y-1.5">
+            <input id="inputName-partner" type="text" maxlength="10" placeholder="輸入暱稱"
+              class="w-full text-xs px-3 py-2 rounded-xl bg-white border border-rose-200 font-bold" />
+            <label class="inline-block px-3 py-1 rounded-lg bg-rose-500 text-white text-[11px] font-bold cursor-pointer active:scale-95 transition">
+              📷 從相簿選照片
+              <input type="file" accept="image/*" class="hidden" onchange="handleAvatarUpload(event, 'partner')" />
+            </label>
+          </div>
+        </div>
+        <div class="flex gap-1.5 flex-wrap pt-1">
+          <span class="text-[10px] text-rose-600 font-bold self-center mr-1">或選圖示：</span>
+          <button type="button" onclick="setEmojiAvatar('partner','👧')" class="w-7 h-7 rounded-full bg-white border border-rose-100 text-sm">👧</button>
+          <button type="button" onclick="setEmojiAvatar('partner','🐰')" class="w-7 h-7 rounded-full bg-white border border-rose-100 text-sm">🐰</button>
+          <button type="button" onclick="setEmojiAvatar('partner','🐱')" class="w-7 h-7 rounded-full bg-white border border-rose-100 text-sm">🐱</button>
+          <button type="button" onclick="setEmojiAvatar('partner','🐹')" class="w-7 h-7 rounded-full bg-white border border-rose-100 text-sm">🐹</button>
+          <button type="button" onclick="setEmojiAvatar('partner','🍓')" class="w-7 h-7 rounded-full bg-white border border-rose-100 text-sm">🍓</button>
+          <button type="button" onclick="setEmojiAvatar('partner','🥰')" class="w-7 h-7 rounded-full bg-white border border-rose-100 text-sm">🥰</button>
+        </div>
+      </div>
+
+      <button onclick="saveProfiles()"
+        class="w-full py-3 rounded-2xl bg-rose-500 text-white text-xs font-black shadow-md active:scale-95 transition">
+        儲存頭像與暱稱
+      </button>
+    </div>
+  </div>
+
+  <!-- ==================== 彈窗 2：上傳 / 管理課表 ==================== -->
+  <div id="timetableModal" class="fixed inset-0 z-50 bg-black/45 backdrop-blur-xs hidden items-end sm:items-center justify-center p-4">
+    <div class="bg-white w-full max-w-md rounded-3xl p-5 space-y-4 shadow-xl max-h-[88vh] overflow-y-auto">
+      <div class="flex items-center justify-between">
+        <h3 class="text-base font-black text-stone-800">🎓 上傳／匯入學期課表</h3>
+        <button onclick="closeTimetableModal()" class="text-stone-400 text-lg font-bold">✕</button>
+      </div>
+
+      <div>
+        <label class="text-[11px] font-bold text-stone-500 block mb-1.5">選擇課表所屬對象：</label>
+        <div class="grid grid-cols-2 gap-2">
+          <button type="button" id="ttOwnerBtn-me" onclick="selectTtOwner('me')"
+            class="py-2 rounded-xl text-xs font-black bg-sky-500 text-white transition"></button>
+          <button type="button" id="ttOwnerBtn-partner" onclick="selectTtOwner('partner')"
+            class="py-2 rounded-xl text-xs font-black bg-stone-100 text-stone-500 transition"></button>
+        </div>
+      </div>
+
+      <div class="p-3.5 rounded-2xl bg-sky-50/70 border border-sky-100 space-y-2">
+        <p class="text-xs font-black text-sky-800">📂 方式一：從手機選擇課表檔案上傳</p>
+        <p class="text-[11px] text-sky-600">支援 <code class="bg-white px-1 rounded">schedule.json</code>、CSV 或純文字課表檔</p>
+        <input type="file" id="ttFileInput" accept=".json,.csv,.txt" onchange="handleTimetableFileUpload(event)"
+          class="block w-full text-xs text-stone-600 file:mr-3 file:py-1.5 file:px-3 file:rounded-xl file:border-0 file:text-xs file:font-bold file:bg-sky-500 file:text-white" />
+      </div>
+
+      <div class="space-y-1.5">
+        <div class="flex items-center justify-between">
+          <p class="text-xs font-black text-stone-700">📋 方式二：貼上課表內容或 JSON</p>
+          <button type="button" onclick="fillSampleTimetable()" class="text-[11px] font-bold text-rose-500 hover:underline">填入範例格式</button>
+        </div>
+        <textarea id="ttPasteInput" rows="4"
+          placeholder="可直接貼上 schedule.json，或每行一堂課：&#10;週一 09:10~12:00 生物統計學 B210"
+          class="w-full text-xs p-3 rounded-2xl bg-stone-50 border border-stone-200 focus:outline-none focus:border-sky-400 font-mono"></textarea>
+        <button type="button" onclick="importTimetableFromText()"
+          class="w-full py-2.5 rounded-2xl bg-rose-500 text-white text-xs font-black shadow-sm active:scale-95 transition">
+          確認匯入課表
+        </button>
+      </div>
+
+      <div class="border-t border-stone-100 pt-3 space-y-2">
+        <div class="flex items-center justify-between">
+          <span class="text-xs font-black text-stone-700" id="ttCurrentListTitle">目前課表清單</span>
+          <button type="button" onclick="clearOwnerTimetable()" class="text-[11px] font-bold text-red-400 hover:underline">清空此人課表</button>
+        </div>
+        <div id="ttPreviewList" class="space-y-1.5 max-h-36 overflow-y-auto"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== 彈窗 3：新增紀念日／里程碑 ==================== -->
+  <div id="milestoneModal" class="fixed inset-0 z-50 bg-black/45 backdrop-blur-xs hidden items-end sm:items-center justify-center p-4">
     <div class="bg-white w-full max-w-md rounded-3xl p-5 space-y-4 shadow-xl">
       <div class="flex items-center justify-between">
         <h3 class="text-base font-black text-stone-800">✨ 新增紀念日或倒數日</h3>
         <button onclick="closeMilestoneModal()" class="text-stone-400 text-lg font-bold">✕</button>
       </div>
 
-      <!-- 快速範本 -->
       <div>
         <p class="text-[11px] font-bold text-stone-400 mb-1.5">一鍵套用範本：</p>
         <div class="flex gap-1.5 flex-wrap">
           <button type="button" onclick="fillMilestonePreset('💖','交往紀念日')" class="px-2.5 py-1 rounded-lg bg-rose-50 text-rose-600 text-xs font-bold">💖 交往紀念日</button>
           <button type="button" onclick="fillMilestonePreset('✈️','一起去旅遊')" class="px-2.5 py-1 rounded-lg bg-sky-50 text-sky-600 text-xs font-bold">✈️ 一起去旅遊</button>
-          <button type="button" onclick="fillMilestonePreset('🎂','寶貝生日')" class="px-2.5 py-1 rounded-lg bg-amber-50 text-amber-600 text-xs font-bold">🎂 寶貝生日</button>
+          <button type="button" onclick="fillMilestonePreset('🎂','專屬生日')" class="px-2.5 py-1 rounded-lg bg-amber-50 text-amber-600 text-xs font-bold">🎂 專屬生日</button>
           <button type="button" onclick="fillMilestonePreset('🌊','第一次看海')" class="px-2.5 py-1 rounded-lg bg-teal-50 text-teal-600 text-xs font-bold">🌊 第一次看海</button>
         </div>
       </div>
@@ -294,8 +524,8 @@
     </div>
   </div>
 
-  <!-- 新增行程彈窗 -->
-  <div id="eventModal" class="fixed inset-0 z-50 bg-black/40 hidden items-end sm:items-center justify-center p-4">
+  <!-- ==================== 彈窗 4：新增行事曆行程 ==================== -->
+  <div id="eventModal" class="fixed inset-0 z-50 bg-black/45 hidden items-end sm:items-center justify-center p-4">
     <div class="bg-white w-full max-w-md rounded-3xl p-5 space-y-3">
       <div class="flex items-center justify-between">
         <h3 class="text-base font-black text-stone-800">🗓️ 新增行事曆行程</h3>
@@ -306,38 +536,38 @@
       <div class="flex gap-2">
         <input id="evTimeInput" type="time" value="18:30"
           class="flex-1 text-xs px-3 py-2.5 rounded-xl bg-stone-50 border border-stone-200" />
-        <select id="evOwnerInput" class="flex-1 text-xs px-3 py-2.5 rounded-xl bg-stone-50 border border-stone-200">
-          <option value="our">💖 共同約會</option>
-          <option value="me">👦 我的行程</option>
-          <option value="partner">👧 對方行程</option>
-        </select>
+        <select id="evOwnerInput" class="flex-1 text-xs px-3 py-2.5 rounded-xl bg-stone-50 border border-stone-200"></select>
       </div>
       <button onclick="saveCalendarEvent()" class="w-full py-3 rounded-2xl bg-rose-500 text-white text-xs font-black">新增到行事曆</button>
     </div>
   </div>
 
-  <!-- 底部導覽列 -->
-  <nav class="fixed bottom-0 left-0 right-0 max-w-md mx-auto bg-white/95 backdrop-blur-md border-t border-rose-100 px-3 py-2 flex justify-around items-center z-40">
+  <!-- 底部 5 分頁導覽列 -->
+  <nav class="fixed bottom-0 left-0 right-0 max-w-md mx-auto bg-white/95 backdrop-blur-md border-t border-rose-100 px-2 py-2 flex justify-around items-center z-40">
     <button onclick="switchTab('home')" id="nav-home" class="flex flex-col items-center gap-0.5 text-rose-500 font-black">
-      <span class="text-xl">🏠</span>
+      <span class="text-lg">🏠</span>
       <span class="text-[10px]">首頁</span>
     </button>
     <button onclick="switchTab('milestones')" id="nav-milestones" class="flex flex-col items-center gap-0.5 text-stone-400 font-bold">
-      <span class="text-xl">💖</span>
+      <span class="text-lg">💖</span>
       <span class="text-[10px]">紀念日</span>
     </button>
     <button onclick="switchTab('calendar')" id="nav-calendar" class="flex flex-col items-center gap-0.5 text-stone-400 font-bold">
-      <span class="text-xl">🗓️</span>
+      <span class="text-lg">🗓️</span>
       <span class="text-[10px]">行事曆</span>
     </button>
-    <button onclick="switchTab('fun')" id="nav-fun" class="flex flex-col items-center gap-0.5 text-stone-400 font-bold">
-      <span class="text-xl">🎟️</span>
-      <span class="text-[10px]">互動券</span>
+    <button onclick="switchTab('food')" id="nav-food" class="flex flex-col items-center gap-0.5 text-stone-400 font-bold">
+      <span class="text-lg">🍽️</span>
+      <span class="text-[10px]">轉盤記帳</span>
+    </button>
+    <button onclick="switchTab('coupons')" id="nav-coupons" class="flex flex-col items-center gap-0.5 text-stone-400 font-bold">
+      <span class="text-lg">🎟️</span>
+      <span class="text-[10px]">兌換券</span>
     </button>
   </nav>
 
   <script>
-    // ==================== 狀態與預設資料 ====================
+    // ==================== 全域狀態與初始化 ====================
     const TODAY = new Date();
     TODAY.setHours(0, 0, 0, 0);
 
@@ -347,8 +577,15 @@
       return d.toISOString().split('T')[0];
     }
 
+    const WEEKDAY_NAMES = ['', '週一', '週二', '週三', '週四', '週五', '週六', '週日'];
+    const WHEEL_COLORS = ['#FDA4AF', '#FDE68A', '#BAE6FD', '#FBCFE8', '#FED7AA', '#A7F3D0', '#DDD6FE', '#FECDD3'];
+
     const defaultState = {
-      role: 'me', // 'me' | 'partner'
+      role: 'me',
+      profiles: {
+        me: { name: '我', avatarType: 'emoji', avatarVal: '👦' },
+        partner: { name: '寶貝', avatarType: 'emoji', avatarVal: '👧' }
+      },
       status: {
         me: { emoji: '📚', text: '認真上課中', note: '下課一起吃飯嗎？', time: '剛剛' },
         partner: { emoji: '🥺', text: '好想你喔', note: '今天有點累想抱抱', time: '5分鐘前' }
@@ -364,12 +601,30 @@
         { id: 4, emoji: '✈️', title: '跨年三天兩夜小旅行', date: formatDateOffset(28), note: '期待一起倒數看煙火', pinned: false }
       ],
       milestoneFilter: 'all',
-      selectedDay: 5,
+      selectedDay: 3,
+      timetables: {
+        me: [
+          { weekday: 1, start: '09:10', end: '12:00', course: '生物統計學與實驗(一)', room: 'B210' },
+          { weekday: 3, start: '08:10', end: '10:00', course: '健康經濟學', room: 'F920' },
+          { weekday: 3, start: '13:40', end: '16:30', course: '程式設計', room: 'B210' },
+          { weekday: 4, start: '10:10', end: '12:00', course: '組織行為學', room: 'F404' }
+        ],
+        partner: [
+          { weekday: 2, start: '13:40', end: '15:30', course: '休閒解說教育與實務', room: 'G206' },
+          { weekday: 4, start: '13:40', end: '15:30', course: '智能外骨骼基礎實務概論', room: 'G103' },
+          { weekday: 5, start: '13:40', end: '15:30', course: '法律倫理與生活', room: 'F607' }
+        ]
+      },
       events: [
-        { id: 101, day: 3, time: '14:10', title: '健康經濟學報告', owner: 'me' },
         { id: 102, day: 5, time: '19:00', title: '週末看電影＆吃拉麵', owner: 'our' },
         { id: 103, day: 8, time: '18:00', title: '跟朋友聚餐', owner: 'partner' },
         { id: 104, day: 14, time: '12:00', title: '週六早午餐約會', owner: 'our' }
+      ],
+      foodOptions: ['🍜 豚骨拉麵', '🍣 迴轉壽司', '🍲 暖呼呼火鍋', '🍔 美式漢堡', '🍝 義式料理', '🍱 日式定食', '🌮 夜市小吃', '🥟 鍋貼水餃'],
+      selectedPayer: 'me',
+      mealRecords: [
+        { id: 1, meal: '🍜 豚骨拉麵', payer: 'me', amount: 520, time: '昨天 19:20' },
+        { id: 2, meal: '☕ 下午茶甜點', payer: 'partner', amount: 340, time: '前天 15:10' }
       ],
       coupons: [
         { id: 1, title: '肩頸按摩 15 分鐘券', desc: '隨時出示，不得推託！', used: false, usedAt: '' },
@@ -378,17 +633,96 @@
       ]
     };
 
-    let appState = JSON.parse(localStorage.getItem('ourspace_v2')) || defaultState;
+    let appState = JSON.parse(localStorage.getItem('ourspace_merged_v1')) || defaultState;
+    if (!appState.profiles) appState.profiles = defaultState.profiles;
+    if (!appState.timetables) appState.timetables = defaultState.timetables;
+    if (!appState.foodOptions) appState.foodOptions = defaultState.foodOptions;
+    if (!appState.mealRecords) appState.mealRecords = defaultState.mealRecords;
+
     function saveState() {
-      localStorage.setItem('ourspace_v2', JSON.stringify(appState));
+      localStorage.setItem('ourspace_merged_v1', JSON.stringify(appState));
     }
 
-    // ==================== 紀念日正數 / 倒數核心計算 ====================
+    // ==================== 頭像與暱稱輔助與編輯 ====================
+    function renderAvatarHtml(who, sizeClass = 'w-5 h-5 text-xs') {
+      const p = appState.profiles[who];
+      if (p.avatarType === 'image' && p.avatarVal) {
+        return `<img src="${p.avatarVal}" alt="${p.name}" class="${sizeClass} rounded-full object-cover inline-block shrink-0 border border-white/70" />`;
+      }
+      return `<span class="inline-flex items-center justify-center shrink-0">${p.avatarVal}</span>`;
+    }
+
+    let tempProfiles = null;
+
+    function openProfileModal() {
+      tempProfiles = JSON.parse(JSON.stringify(appState.profiles));
+      document.getElementById('inputName-me').value = tempProfiles.me.name;
+      document.getElementById('inputName-partner').value = tempProfiles.partner.name;
+      refreshModalPreviews();
+      document.getElementById('profileModal').classList.remove('hidden');
+      document.getElementById('profileModal').classList.add('flex');
+    }
+
+    function closeProfileModal() {
+      document.getElementById('profileModal').classList.add('hidden');
+      document.getElementById('profileModal').classList.remove('flex');
+    }
+
+    function refreshModalPreviews() {
+      ['me', 'partner'].forEach(who => {
+        const box = document.getElementById(`previewAvatar-${who}`);
+        const p = tempProfiles[who];
+        if (p.avatarType === 'image' && p.avatarVal) {
+          box.innerHTML = `<img src="${p.avatarVal}" class="w-full h-full object-cover" />`;
+        } else {
+          box.textContent = p.avatarVal;
+        }
+      });
+    }
+
+    function setEmojiAvatar(who, emoji) {
+      tempProfiles[who].avatarType = 'emoji';
+      tempProfiles[who].avatarVal = emoji;
+      refreshModalPreviews();
+    }
+
+    function handleAvatarUpload(event, who) {
+      const file = event.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = function(e) {
+        const img = new Image();
+        img.onload = function() {
+          const canvas = document.createElement('canvas');
+          const size = 160;
+          canvas.width = size;
+          canvas.height = size;
+          const ctx = canvas.getContext('2d');
+          const minSide = Math.min(img.width, img.height);
+          ctx.drawImage(img, (img.width - minSide) / 2, (img.height - minSide) / 2, minSide, minSide, 0, 0, size, size);
+          tempProfiles[who].avatarType = 'image';
+          tempProfiles[who].avatarVal = canvas.toDataURL('image/jpeg', 0.82);
+          refreshModalPreviews();
+        };
+        img.src = e.target.result;
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function saveProfiles() {
+      tempProfiles.me.name = document.getElementById('inputName-me').value.trim() || '我';
+      tempProfiles.partner.name = document.getElementById('inputName-partner').value.trim() || '寶貝';
+      appState.profiles = tempProfiles;
+      saveState();
+      closeProfileModal();
+      refreshAllUI();
+    }
+
+    // ==================== 1. 紀念日正數 / 倒數 ====================
     function calcDayDiff(dateStr) {
       const target = new Date(dateStr + 'T00:00:00');
       target.setHours(0, 0, 0, 0);
-      const diffMs = target.getTime() - TODAY.getTime();
-      return Math.round(diffMs / (1000 * 60 * 60 * 24));
+      return Math.round((target.getTime() - TODAY.getTime()) / (1000 * 60 * 60 * 24));
     }
 
     function renderHeroMilestone() {
@@ -404,12 +738,10 @@
       titleEl.textContent = `${pinned.emoji} ${pinned.title} · ${pinned.date}`;
 
       if (diff <= 0) {
-        // 過去或今天 -> 正數
         const passedDays = Math.abs(diff);
         badgeEl.textContent = `${pinned.emoji} ${pinned.title}已經`;
         numEl.textContent = passedDays;
 
-        // 計算下一個百日里程碑
         const nextHundred = (Math.floor(passedDays / 100) + 1) * 100;
         const remain = nextHundred - passedDays;
         const pct = Math.min(100, Math.max(8, ((passedDays % 100) / 100) * 100));
@@ -419,7 +751,6 @@
         document.getElementById('heroNextMilestoneDays').textContent = `還有 ${remain} 天`;
         document.getElementById('heroProgressBar').style.width = `${pct}%`;
       } else {
-        // 未來 -> 倒數
         badgeEl.textContent = `⏳ 距離 ${pinned.title} 還有`;
         numEl.textContent = diff;
         progWrap.classList.add('hidden');
@@ -430,14 +761,10 @@
       const listEl = document.getElementById('milestoneList');
       const filter = appState.milestoneFilter;
 
-      // 更新篩選按鈕樣式
       ['all', 'past', 'future'].forEach(f => {
-        const btn = document.getElementById(`msFilter-${f}`);
-        if (f === filter) {
-          btn.className = 'px-3 py-1.5 rounded-full text-xs font-bold bg-rose-500 text-white transition';
-        } else {
-          btn.className = 'px-3 py-1.5 rounded-full text-xs font-bold bg-white text-stone-500 border border-stone-200 transition';
-        }
+        document.getElementById(`msFilter-${f}`).className = f === filter
+          ? 'px-3 py-1.5 rounded-full text-xs font-bold bg-rose-500 text-white transition'
+          : 'px-3 py-1.5 rounded-full text-xs font-bold bg-white text-stone-500 border border-stone-200 transition';
       });
 
       const filtered = appState.milestones.filter(m => {
@@ -457,9 +784,7 @@
         return `
           <div class="bg-white rounded-3xl p-4 border ${m.pinned ? 'border-rose-300 ring-2 ring-rose-100' : 'border-rose-100'} soft-shadow flex items-center justify-between gap-3">
             <div class="flex items-center gap-3 min-w-0">
-              <div class="w-12 h-12 rounded-2xl ${badgeColor} flex items-center justify-center text-2xl shrink-0">
-                ${m.emoji}
-              </div>
+              <div class="w-12 h-12 rounded-2xl ${badgeColor} flex items-center justify-center text-2xl shrink-0">${m.emoji}</div>
               <div class="min-w-0">
                 <div class="flex items-center gap-1.5">
                   <h3 class="text-sm font-black text-stone-800 truncate">${m.title}</h3>
@@ -484,27 +809,14 @@
       }).join('');
     }
 
-    function setMilestoneFilter(f) {
-      appState.milestoneFilter = f;
-      renderMilestonesPage();
-    }
-
-    function pinMilestone(id) {
-      appState.milestones.forEach(m => m.pinned = (m.id === id));
-      saveState();
-      renderHeroMilestone();
-      renderMilestonesPage();
-    }
-
+    function setMilestoneFilter(f) { appState.milestoneFilter = f; renderMilestonesPage(); }
+    function pinMilestone(id) { appState.milestones.forEach(m => m.pinned = (m.id === id)); saveState(); renderHeroMilestone(); renderMilestonesPage(); }
     function deleteMilestone(id) {
       if (appState.milestones.length <= 1) return alert('至少保留一個紀念日喔！');
       appState.milestones = appState.milestones.filter(m => m.id !== id);
       if (!appState.milestones.some(m => m.pinned)) appState.milestones[0].pinned = true;
-      saveState();
-      renderHeroMilestone();
-      renderMilestonesPage();
+      saveState(); renderHeroMilestone(); renderMilestonesPage();
     }
-
     function openMilestoneModal() {
       document.getElementById('msDateInput').value = formatDateOffset(0);
       document.getElementById('milestoneModal').classList.remove('hidden');
@@ -524,24 +836,14 @@
       const date = document.getElementById('msDateInput').value;
       const note = document.getElementById('msNoteInput').value.trim();
       if (!title || !date) return alert('請填寫標題與日期！');
-
-      appState.milestones.unshift({
-        id: Date.now(),
-        emoji,
-        title,
-        date,
-        note,
-        pinned: false
-      });
-      saveState();
-      closeMilestoneModal();
+      appState.milestones.unshift({ id: Date.now(), emoji, title, date, note, pinned: false });
+      saveState(); closeMilestoneModal();
       document.getElementById('msTitleInput').value = '';
       document.getElementById('msNoteInput').value = '';
-      renderHeroMilestone();
-      renderMilestonesPage();
+      renderHeroMilestone(); renderMilestonesPage();
     }
 
-    // ==================== 雙人狀態同步 & 每日一問 ====================
+    // ==================== 2. 雙人狀態 & 每日一問 ====================
     const statusPresets = [
       { emoji: '📚', text: '上課中', note: '下課再密你！' },
       { emoji: '🥺', text: '想你了', note: '想聽你的聲音' },
@@ -551,6 +853,11 @@
     ];
 
     function renderStatusSection() {
+      const meName = appState.profiles.me.name;
+      const ptName = appState.profiles.partner.name;
+      document.getElementById('homeMeTag').innerHTML = `${renderAvatarHtml('me', 'w-4 h-4 text-xs')}<span class="text-[11px] font-bold text-sky-600 truncate">${meName}</span>`;
+      document.getElementById('homePartnerTag').innerHTML = `${renderAvatarHtml('partner', 'w-4 h-4 text-xs')}<span class="text-[11px] font-bold text-rose-600 truncate">${ptName}</span>`;
+
       const { me, partner } = appState.status;
       document.getElementById('meStatusEmoji').textContent = me.emoji;
       document.getElementById('meStatusText').textContent = me.text;
@@ -571,11 +878,8 @@
     }
 
     function setQuickStatus(idx) {
-      const preset = statusPresets[idx];
-      const who = appState.role;
-      appState.status[who] = { ...preset, time: '剛剛' };
-      saveState();
-      renderStatusSection();
+      appState.status[appState.role] = { ...statusPresets[idx], time: '剛剛' };
+      saveState(); renderStatusSection();
     }
 
     function renderQaSection() {
@@ -584,6 +888,9 @@
       const statusBadge = document.getElementById('qaUnlockStatus');
       const inputBox = document.getElementById('qaInputBox');
       const ansBox = document.getElementById('qaAnswersDisplay');
+
+      document.getElementById('qaMeLabel').innerHTML = `${renderAvatarHtml('me', 'w-4 h-4 text-xs')} ${appState.profiles.me.name}：`;
+      document.getElementById('qaPartnerLabel').innerHTML = `${renderAvatarHtml('partner', 'w-4 h-4 text-xs')} ${appState.profiles.partner.name}：`;
 
       if (unlocked) {
         statusBadge.textContent = '✨ 已解鎖雙方答案';
@@ -604,25 +911,157 @@
       if (!val) return;
       appState.qa[appState.role] = val;
       document.getElementById('qaInput').value = '';
-      saveState();
-      renderQaSection();
+      saveState(); renderQaSection();
     }
 
-    // ==================== 共同行事曆 ====================
+    // ==================== 3. 課表上傳 & 共同行事曆 ====================
+    let currentTtOwner = 'me';
+
+    function parseWeekdayToken(tok) {
+      const map = { '一': 1, '1': 1, '二': 2, '2': 2, '三': 3, '3': 3, '四': 4, '4': 4, '五': 5, '5': 5, '六': 6, '6': 6, '日': 7, '天': 7, '7': 7 };
+      return map[String(tok).replace(/星期|週|周/g, '').trim()] || null;
+    }
+
+    function parseTimetableRawInput(rawText) {
+      const trimmed = rawText.trim();
+      if (!trimmed) return [];
+      if (trimmed.startsWith('{') || trimmed.startsWith('[')) {
+        const parsed = JSON.parse(trimmed);
+        const list = Array.isArray(parsed) ? parsed : (parsed.courses || []);
+        return list.map(item => ({
+          weekday: Number(item.weekday) || parseWeekdayToken(item.day) || 1,
+          start: String(item.start || '08:10').trim(),
+          end: String(item.end || '10:00').trim(),
+          course: String(item.course || item.name || '未命名課程').trim(),
+          room: String(item.room || item.location || '未標示教室').trim()
+        })).filter(c => c.weekday >= 1 && c.weekday <= 7 && c.course);
+      }
+      const lines = trimmed.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+      const results = [];
+      for (const line of lines) {
+        if (line.startsWith('weekday') || line.startsWith('星期')) continue;
+        if (line.includes(',')) {
+          const parts = line.split(',').map(p => p.trim());
+          const wd = parseWeekdayToken(parts[0]);
+          if (wd && parts.length >= 4) {
+            results.push({ weekday: wd, start: parts[1], end: parts[2], course: parts[3], room: parts[4] || '未標示教室' });
+            continue;
+          }
+        }
+        const m = line.match(/^(?:星期|週|周)?([一二三四五六日天1-7])\s+(\d{1,2}:\d{2})\s*[~～-]\s*(\d{1,2}:\d{2})\s+(.+)$/);
+        if (m) {
+          const wd = parseWeekdayToken(m[1]);
+          const restParts = m[4].trim().split(/\s+/);
+          const room = restParts.length > 1 ? restParts.pop() : '未標示教室';
+          const course = restParts.join(' ');
+          if (wd && course) results.push({ weekday: wd, start: m[2].padStart(5, '0'), end: m[3].padStart(5, '0'), course, room });
+        }
+      }
+      return results;
+    }
+
+    function openTimetableModal() {
+      selectTtOwner(appState.role);
+      document.getElementById('timetableModal').classList.remove('hidden');
+      document.getElementById('timetableModal').classList.add('flex');
+    }
+    function closeTimetableModal() {
+      document.getElementById('timetableModal').classList.add('hidden');
+      document.getElementById('timetableModal').classList.remove('flex');
+    }
+    function selectTtOwner(owner) {
+      currentTtOwner = owner;
+      const meBtn = document.getElementById('ttOwnerBtn-me');
+      const ptBtn = document.getElementById('ttOwnerBtn-partner');
+      meBtn.textContent = `${appState.profiles.me.name} 的課表`;
+      ptBtn.textContent = `${appState.profiles.partner.name} 的課表`;
+      meBtn.className = owner === 'me' ? 'py-2 rounded-xl text-xs font-black bg-sky-500 text-white transition' : 'py-2 rounded-xl text-xs font-black bg-stone-100 text-stone-500 transition';
+      ptBtn.className = owner === 'partner' ? 'py-2 rounded-xl text-xs font-black bg-rose-500 text-white transition' : 'py-2 rounded-xl text-xs font-black bg-stone-100 text-stone-500 transition';
+      renderTimetablePreview();
+    }
+    function handleTimetableFileUpload(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = e => { document.getElementById('ttPasteInput').value = e.target.result; importTimetableFromText(); };
+      reader.readAsText(file, 'UTF-8');
+    }
+    function fillSampleTimetable() {
+      document.getElementById('ttPasteInput').value = `週一 09:10~12:00 生物統計學與實驗(一) B210\n週二 08:10~10:00 職場英文 B216\n週三 13:40~16:30 程式設計 B210`;
+    }
+    function importTimetableFromText() {
+      try {
+        const parsed = parseTimetableRawInput(document.getElementById('ttPasteInput').value);
+        if (!parsed.length) return alert('無法辨識課表格式，請確認每行包含「星期 時間 課名 教室」或貼入正確的 schedule.json！');
+        appState.timetables[currentTtOwner] = parsed;
+        saveState();
+        document.getElementById('ttPasteInput').value = '';
+        renderTimetablePreview(); renderCalendar(); renderTodayTimetableBanner();
+        alert(`✅ 成功為「${appState.profiles[currentTtOwner].name}」匯入 ${parsed.length} 堂課！`);
+      } catch (err) {
+        alert('JSON 格式解析錯誤，請檢查括號或逗號。');
+      }
+    }
+    function clearOwnerTimetable() {
+      appState.timetables[currentTtOwner] = [];
+      saveState(); renderTimetablePreview(); renderCalendar(); renderTodayTimetableBanner();
+    }
+    function renderTimetablePreview() {
+      const list = appState.timetables[currentTtOwner] || [];
+      document.getElementById('ttCurrentListTitle').textContent = `${appState.profiles[currentTtOwner].name} 的已匯入課表（共 ${list.length} 堂）`;
+      const container = document.getElementById('ttPreviewList');
+      if (!list.length) { container.innerHTML = `<p class="text-[11px] text-stone-400 text-center py-2">尚未匯入任何課程</p>`; return; }
+      const sorted = [...list].sort((a, b) => a.weekday - b.weekday || a.start.localeCompare(b.start));
+      container.innerHTML = sorted.map(c => `
+        <div class="px-3 py-2 rounded-xl bg-stone-50 border border-stone-100 flex items-center justify-between text-[11px]">
+          <div><span class="font-black text-stone-700">${WEEKDAY_NAMES[c.weekday]} ${c.start}~${c.end}</span> <span class="font-bold text-stone-800">${c.course}</span></div>
+          <span class="px-2 py-0.5 rounded bg-white text-stone-500 font-bold border border-stone-200">${c.room}</span>
+        </div>
+      `).join('');
+    }
+    function getWeekdayForDec2026(dayNum) {
+      const jsDay = new Date(2026, 11, dayNum).getDay();
+      return jsDay === 0 ? 7 : jsDay;
+    }
+    function renderTodayTimetableBanner() {
+      const jsDay = new Date().getDay();
+      const wd = jsDay === 0 ? 7 : jsDay;
+      const myToday = (appState.timetables.me || []).filter(c => c.weekday === wd);
+      const ptToday = (appState.timetables.partner || []).filter(c => c.weekday === wd);
+      document.getElementById('todayClassHeader').textContent = `今日課表（${WEEKDAY_NAMES[wd]}）`;
+      const el = document.getElementById('todayClassSummary');
+      if (!myToday.length && !ptToday.length) el.textContent = '今天兩人都沒課 💕';
+      else el.textContent = `${appState.profiles.me.name}${myToday.length}堂 · ${appState.profiles.partner.name}${ptToday.length}堂`;
+    }
+
     function renderCalendar() {
+      const meName = appState.profiles.me.name;
+      const ptName = appState.profiles.partner.name;
+      document.getElementById('timetableStatsText').textContent =
+        `已匯入：${meName} ${(appState.timetables.me || []).length} 堂 · ${ptName} ${(appState.timetables.partner || []).length} 堂`;
+      document.getElementById('calLegend').innerHTML = `
+        <span class="flex items-center gap-1"><i class="w-2 h-2 rounded-full bg-sky-500 inline-block"></i>${meName}</span>
+        <span class="flex items-center gap-1"><i class="w-2 h-2 rounded-full bg-amber-500 inline-block"></i>${ptName}</span>
+        <span class="flex items-center gap-1"><i class="w-2 h-2 rounded-full bg-rose-500 inline-block"></i>共同約會</span>
+      `;
+
       const grid = document.getElementById('calendarGrid');
       const daysInMonth = 31;
-      const startOffset = 2; // 2026/12/1 週二
+      const startOffset = 2;
       let html = '';
-
       for (let i = 0; i < startOffset; i++) html += `<div></div>`;
       for (let d = 1; d <= daysInMonth; d++) {
+        const wd = getWeekdayForDec2026(d);
         const dayEvents = appState.events.filter(e => e.day === d);
+        const hasMe = (appState.timetables.me || []).some(c => c.weekday === wd) || dayEvents.some(e => e.owner === 'me');
+        const hasPt = (appState.timetables.partner || []).some(c => c.weekday === wd) || dayEvents.some(e => e.owner === 'partner');
+        const hasOur = dayEvents.some(e => e.owner === 'our');
         const isSelected = appState.selectedDay === d;
-        const dots = dayEvents.map(e => {
-          const c = e.owner === 'our' ? 'bg-rose-500' : (e.owner === 'me' ? 'bg-sky-500' : 'bg-amber-500');
-          return `<span class="w-1.5 h-1.5 rounded-full ${c}"></span>`;
-        }).join('');
+
+        let dots = '';
+        if (hasMe) dots += `<span class="w-1.5 h-1.5 rounded-full bg-sky-500"></span>`;
+        if (hasPt) dots += `<span class="w-1.5 h-1.5 rounded-full bg-amber-500"></span>`;
+        if (hasOur) dots += `<span class="w-1.5 h-1.5 rounded-full bg-rose-500"></span>`;
 
         html += `
           <button onclick="selectCalDay(${d})"
@@ -636,89 +1075,239 @@
       renderSelectedDayEvents();
     }
 
-    function selectCalDay(d) {
-      appState.selectedDay = d;
-      saveState();
-      renderCalendar();
-    }
+    function selectCalDay(d) { appState.selectedDay = d; saveState(); renderCalendar(); }
 
     function renderSelectedDayEvents() {
       const d = appState.selectedDay;
-      document.getElementById('selectedDateLabel').textContent = `12月${d}日 行程`;
-      const dayEvents = appState.events.filter(e => e.day === d);
-      const listEl = document.getElementById('dayEventsList');
+      const wd = getWeekdayForDec2026(d);
+      const meName = appState.profiles.me.name;
+      const ptName = appState.profiles.partner.name;
+      document.getElementById('selectedDateLabel').textContent = `12月${d}日（${WEEKDAY_NAMES[wd]}）`;
 
-      if (dayEvents.length === 0) {
-        listEl.innerHTML = `<p class="text-xs text-stone-400 py-2 text-center">這天兩人都沒有排程，整天都是共同空檔！💕</p>`;
+      const meClasses = (appState.timetables.me || []).filter(c => c.weekday === wd).map(c => ({ time: `${c.start}~${c.end}`, title: `${c.course}（教室 ${c.room}）`, owner: 'me', isClass: true }));
+      const ptClasses = (appState.timetables.partner || []).filter(c => c.weekday === wd).map(c => ({ time: `${c.start}~${c.end}`, title: `${c.course}（教室 ${c.room}）`, owner: 'partner', isClass: true }));
+      const combined = [...meClasses, ...ptClasses, ...appState.events.filter(e => e.day === d)].sort((a, b) => a.time.localeCompare(b.time));
+
+      const freeBadge = document.getElementById('freeTimeBadge');
+      if (combined.length === 0) {
+        freeBadge.textContent = '✨ 全天共同空檔';
       } else {
-        listEl.innerHTML = dayEvents.map(e => {
-          const badge = e.owner === 'our' ? '💖 共同' : (e.owner === 'me' ? '👦 我' : '👧 寶貝');
-          const bg = e.owner === 'our' ? 'bg-rose-50 border-rose-100' : 'bg-stone-50 border-stone-100';
-          return `
-            <div class="p-3 rounded-2xl border ${bg} flex items-center justify-between">
-              <div>
-                <span class="text-[11px] font-bold text-rose-500">${badge} · ${e.time}</span>
-                <p class="text-xs font-black text-stone-800">${e.title}</p>
-              </div>
-            </div>
-          `;
-        }).join('');
+        const latestEnd = combined.reduce((max, item) => {
+          const endPart = item.time.includes('~') ? item.time.split('~')[1] : item.time;
+          return endPart > max ? endPart : max;
+        }, '00:00');
+        freeBadge.textContent = latestEnd < '21:00' ? `✨ ${latestEnd} 後共同空檔` : '📅 行程滿檔';
       }
+
+      const listEl = document.getElementById('dayEventsList');
+      if (combined.length === 0) {
+        listEl.innerHTML = `<p class="text-xs text-stone-400 py-3 text-center">這天兩人都沒有排課或行程，隨時可以約會！💕</p>`;
+        return;
+      }
+
+      listEl.innerHTML = combined.map(e => {
+        const badge = e.owner === 'our' ? '💖 共同約會' : (e.owner === 'me' ? `${meName}${e.isClass ? '課表' : '行程'}` : `${ptName}${e.isClass ? '課表' : '行程'}`);
+        const bg = e.owner === 'our' ? 'bg-rose-50 border-rose-100' : (e.owner === 'me' ? 'bg-sky-50/70 border-sky-100' : 'bg-amber-50/70 border-amber-100');
+        return `
+          <div class="p-3 rounded-2xl border ${bg}">
+            <span class="text-[11px] font-bold ${e.owner === 'our' ? 'text-rose-500' : (e.owner === 'me' ? 'text-sky-600' : 'text-amber-600')}">${badge} · ${e.time}</span>
+            <p class="text-xs font-black text-stone-800 mt-0.5">${e.title}</p>
+          </div>
+        `;
+      }).join('');
     }
 
     function openEventModal() {
+      document.getElementById('evOwnerInput').innerHTML = `
+        <option value="our">💖 共同約會</option>
+        <option value="me">${appState.profiles.me.name} 的行程</option>
+        <option value="partner">${appState.profiles.partner.name} 的行程</option>
+      `;
       document.getElementById('eventModal').classList.remove('hidden');
       document.getElementById('eventModal').classList.add('flex');
     }
-    function closeEventModal() {
-      document.getElementById('eventModal').classList.add('hidden');
-      document.getElementById('eventModal').classList.remove('flex');
-    }
+    function closeEventModal() { document.getElementById('eventModal').classList.add('hidden'); document.getElementById('eventModal').classList.remove('flex'); }
     function saveCalendarEvent() {
       const title = document.getElementById('evTitleInput').value.trim();
       const time = document.getElementById('evTimeInput').value || '18:00';
       const owner = document.getElementById('evOwnerInput').value;
       if (!title) return;
       appState.events.push({ id: Date.now(), day: appState.selectedDay, time, title, owner });
-      saveState();
-      closeEventModal();
-      document.getElementById('evTitleInput').value = '';
-      renderCalendar();
+      saveState(); closeEventModal(); document.getElementById('evTitleInput').value = ''; renderCalendar();
     }
 
-    // ==================== 轉盤 & 兌換券 ====================
-    const foodChoices = ['🍣 迴轉壽司', '🍲 暖呼呼火鍋', '🍜 濃郁豚骨拉麵', '🍔 美式漢堡', '🌮 夜市小吃巡禮', '🍝 義式料理'];
-    let lastPickedFood = '';
+    // ==================== 4. 美食轉盤 ＆ 誰付錢記帳 ====================
+    let currentRotation = 0;
+    let isSpinning = false;
 
-    function spinRoulette() {
-      const resEl = document.getElementById('rouletteResult');
-      let count = 0;
-      const timer = setInterval(() => {
-        resEl.textContent = foodChoices[count % foodChoices.length];
-        count++;
-        if (count > 12) {
-          clearInterval(timer);
-          lastPickedFood = foodChoices[Math.floor(Math.random() * foodChoices.length)];
-          resEl.textContent = `🎉 決定吃：${lastPickedFood}`;
-          document.getElementById('addRouletteToCalBtn').classList.remove('hidden');
-        }
-      }, 70);
-    }
+    function renderWheel() {
+      const svg = document.getElementById('wheelSvg');
+      const items = appState.foodOptions;
+      const count = items.length;
+      if (!count) { svg.innerHTML = ''; return; }
 
-    function addRouletteEvent() {
-      if (!lastPickedFood) return;
-      appState.events.push({
-        id: Date.now(),
-        day: appState.selectedDay,
-        time: '19:00',
-        title: `約會吃 ${lastPickedFood}`,
-        owner: 'our'
+      const sliceAngle = 360 / count;
+      let html = '';
+      items.forEach((label, i) => {
+        const startAngle = i * sliceAngle - 90;
+        const endAngle = startAngle + sliceAngle;
+        const rad1 = (startAngle * Math.PI) / 180;
+        const rad2 = (endAngle * Math.PI) / 180;
+        const x1 = 100 + 100 * Math.cos(rad1);
+        const y1 = 100 + 100 * Math.sin(rad1);
+        const x2 = 100 + 100 * Math.cos(rad2);
+        const y2 = 100 + 100 * Math.sin(rad2);
+        const largeArc = sliceAngle > 180 ? 1 : 0;
+
+        html += `<path d="M100,100 L${x1},${y1} A100,100 0 ${largeArc},1 ${x2},${y2} Z" fill="${WHEEL_COLORS[i % WHEEL_COLORS.length]}" stroke="#FFFFFF" stroke-width="1.5" />`;
+
+        const midAngle = startAngle + sliceAngle / 2;
+        const midRad = (midAngle * Math.PI) / 180;
+        const tx = 100 + 62 * Math.cos(midRad);
+        const ty = 100 + 62 * Math.sin(midRad);
+        const shortText = label.length > 6 ? label.slice(0, 6) + '..' : label;
+
+        html += `
+          <text x="${tx}" y="${ty}" fill="#4A3B36" font-size="8.5" font-weight="900"
+            text-anchor="middle" dominant-baseline="middle"
+            transform="rotate(${midAngle + 90}, ${tx}, ${ty})">${shortText}</text>
+        `;
       });
-      saveState();
-      renderCalendar();
-      alert(`已將「約會吃 ${lastPickedFood}」加入 12月${appState.selectedDay}日 行事曆！`);
+      svg.innerHTML = html;
+      renderOptionTags();
     }
 
+    function spinWheel() {
+      if (isSpinning || appState.foodOptions.length === 0) return;
+      isSpinning = true;
+      const count = appState.foodOptions.length;
+      const sliceAngle = 360 / count;
+      currentRotation += 5 * 360 + Math.floor(Math.random() * 360);
+      document.getElementById('wheelWrapper').style.transform = `rotate(${currentRotation}deg)`;
+
+      setTimeout(() => {
+        isSpinning = false;
+        const normalized = (360 - (currentRotation % 360)) % 360;
+        const pickedFood = appState.foodOptions[Math.floor(normalized / sliceAngle) % count];
+        document.getElementById('spinResultText').textContent = `🎉 轉盤決定吃：${pickedFood}！`;
+        document.getElementById('mealNameInput').value = pickedFood;
+      }, 3250);
+    }
+
+    function toggleEditOptions() { document.getElementById('optionsEditor').classList.toggle('hidden'); }
+    function renderOptionTags() {
+      document.getElementById('optionTags').innerHTML = appState.foodOptions.map((opt, idx) => `
+        <button onclick="removeFoodOption(${idx})" class="px-2.5 py-1 rounded-full bg-rose-50 text-rose-700 text-[11px] font-bold border border-rose-100">${opt} ✕</button>
+      `).join('');
+    }
+    function addFoodOption() {
+      const input = document.getElementById('newOptionInput');
+      const val = input.value.trim();
+      if (!val) return;
+      appState.foodOptions.push(val); input.value = ''; saveState(); renderWheel();
+    }
+    function removeFoodOption(idx) {
+      if (appState.foodOptions.length <= 2) return alert('轉盤至少要保留 2 個選項喔！');
+      appState.foodOptions.splice(idx, 1); saveState(); renderWheel();
+    }
+
+    function selectPayer(payer) { appState.selectedPayer = payer; saveState(); updatePayerButtons(); }
+    function updatePayerButtons() {
+      const meBtn = document.getElementById('payer-me');
+      const ptBtn = document.getElementById('payer-partner');
+      const aaBtn = document.getElementById('payer-aa');
+
+      meBtn.innerHTML = `${renderAvatarHtml('me', 'w-5 h-5 text-sm')}<span class="truncate">${appState.profiles.me.name}付的</span>`;
+      ptBtn.innerHTML = `${renderAvatarHtml('partner', 'w-5 h-5 text-sm')}<span class="truncate">${appState.profiles.partner.name}付的</span>`;
+
+      const styles = {
+        me: 'py-2 px-1.5 rounded-2xl text-xs font-black bg-sky-500 text-white shadow-sm transition flex items-center justify-center gap-1.5 truncate',
+        partner: 'py-2 px-1.5 rounded-2xl text-xs font-black bg-rose-500 text-white shadow-sm transition flex items-center justify-center gap-1.5 truncate',
+        aa: 'py-2 px-1.5 rounded-2xl text-xs font-black bg-amber-500 text-white shadow-sm transition flex items-center justify-center gap-1 truncate'
+      };
+      const inactive = 'py-2 px-1.5 rounded-2xl text-xs font-black bg-stone-100 text-stone-500 transition flex items-center justify-center gap-1.5 truncate';
+
+      meBtn.className = appState.selectedPayer === 'me' ? styles.me : inactive;
+      ptBtn.className = appState.selectedPayer === 'partner' ? styles.partner : inactive;
+      aaBtn.className = appState.selectedPayer === 'aa' ? styles.aa : inactive;
+    }
+
+    function saveMealRecord() {
+      const meal = document.getElementById('mealNameInput').value.trim() || '🍽️ 美味一餐';
+      const amount = Number(document.getElementById('mealAmountInput').value);
+      if (!amount || amount <= 0) return alert('請輸入這餐付了多少錢！');
+
+      const now = new Date();
+      const timeStr = `${now.getMonth() + 1}/${now.getDate()} ${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
+
+      appState.mealRecords.unshift({ id: Date.now(), meal, payer: appState.selectedPayer, amount, time: timeStr });
+      document.getElementById('mealNameInput').value = '';
+      document.getElementById('mealAmountInput').value = '';
+      saveState(); renderMealRecordsAndStats();
+    }
+
+    function deleteMealRecord(id) {
+      appState.mealRecords = appState.mealRecords.filter(r => r.id !== id);
+      saveState(); renderMealRecordsAndStats();
+    }
+
+    function renderMealRecordsAndStats() {
+      const meName = appState.profiles.me.name;
+      const ptName = appState.profiles.partner.name;
+
+      document.getElementById('meStatHeader').innerHTML = `${renderAvatarHtml('me', 'w-5 h-5 text-sm')}<span class="text-[11px] font-bold text-sky-600 truncate">${meName} 累計支付</span>`;
+      document.getElementById('partnerStatHeader').innerHTML = `${renderAvatarHtml('partner', 'w-5 h-5 text-sm')}<span class="text-[11px] font-bold text-rose-600 truncate">${ptName} 累計支付</span>`;
+
+      let meTotal = 0, partnerTotal = 0, totalAll = 0, meCount = 0, partnerCount = 0;
+      appState.mealRecords.forEach(r => {
+        totalAll += r.amount;
+        if (r.payer === 'me') { meTotal += r.amount; meCount++; }
+        else if (r.payer === 'partner') { partnerTotal += r.amount; partnerCount++; }
+        else if (r.payer === 'aa') { meTotal += Math.round(r.amount / 2); partnerTotal += Math.round(r.amount / 2); }
+      });
+
+      document.getElementById('homeFoodTotal').textContent = `NT$ ${totalAll.toLocaleString()}`;
+      document.getElementById('totalSpendBadge').textContent = `累計 NT$ ${totalAll.toLocaleString()}`;
+      document.getElementById('meTotalText').textContent = `NT$ ${meTotal.toLocaleString()}`;
+      document.getElementById('partnerTotalText').textContent = `NT$ ${partnerTotal.toLocaleString()}`;
+      document.getElementById('meCountText').textContent = `主動請客 ${meCount} 餐`;
+      document.getElementById('partnerCountText').textContent = `主動請客 ${partnerCount} 餐`;
+
+      const sumBoth = meTotal + partnerTotal;
+      const mePct = sumBoth > 0 ? Math.round((meTotal / sumBoth) * 100) : 50;
+      document.getElementById('meRatioLabel').textContent = `${meName} ${mePct}%`;
+      document.getElementById('partnerRatioLabel').textContent = `${ptName} ${100 - mePct}%`;
+      document.getElementById('meRatioBar').style.width = `${mePct}%`;
+
+      const listEl = document.getElementById('recordsList');
+      if (!appState.mealRecords.length) {
+        listEl.innerHTML = `<p class="text-xs text-stone-400 text-center py-4">還沒有用餐紀錄，快轉盤吃第一餐吧！</p>`;
+        return;
+      }
+
+      listEl.innerHTML = appState.mealRecords.map(r => {
+        const payerBadge = r.payer === 'me'
+          ? `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-sky-100 text-sky-700 text-[10px] font-black">${renderAvatarHtml('me', 'w-3.5 h-3.5 text-[11px]')} ${meName}付的</span>`
+          : (r.payer === 'partner'
+            ? `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-rose-100 text-rose-700 text-[10px] font-black">${renderAvatarHtml('partner', 'w-3.5 h-3.5 text-[11px]')} ${ptName}付的</span>`
+            : `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-amber-100 text-amber-700 text-[10px] font-black">🤝 AA 各自付</span>`);
+
+        return `
+          <div class="p-3 rounded-2xl bg-stone-50 border border-stone-100 flex items-center justify-between">
+            <div class="min-w-0">
+              <div class="flex items-center gap-1.5">${payerBadge}<span class="text-[10px] text-stone-400">${r.time}</span></div>
+              <p class="text-xs font-black text-stone-800 mt-1 truncate">${r.meal}</p>
+            </div>
+            <div class="flex items-center gap-2.5 shrink-0">
+              <span class="text-sm font-black text-stone-800">NT$ ${r.amount.toLocaleString()}</span>
+              <button onclick="deleteMealRecord(${r.id})" class="text-xs text-stone-300 hover:text-red-400">✕</button>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    // ==================== 5. 情侶兌換券 ====================
     function renderCoupons() {
       document.getElementById('couponList').innerHTML = appState.coupons.map(c => `
         <div id="coupon-${c.id}" class="coupon-cut bg-white rounded-2xl p-4 border border-rose-100 soft-shadow flex items-center justify-between ${c.used ? 'opacity-60' : ''}">
@@ -739,28 +1328,21 @@
       if (!target || target.used) return;
       const card = document.getElementById(`coupon-${id}`);
       if (card) card.classList.add('animate-tear');
-      setTimeout(() => {
-        target.used = true;
-        target.usedAt = '剛剛';
-        saveState();
-        renderCoupons();
-      }, 420);
+      setTimeout(() => { target.used = true; target.usedAt = '剛剛'; saveState(); renderCoupons(); }, 420);
     }
 
     function addNewCoupon() {
       const title = prompt('輸入兌換券名稱（例如：週末早餐外送券）：');
       if (!title) return;
       appState.coupons.unshift({ id: Date.now(), title, desc: '專屬甜蜜特權，隨時可用', used: false, usedAt: '' });
-      saveState();
-      renderCoupons();
+      saveState(); renderCoupons();
     }
 
     // ==================== 導覽與視角切換 ====================
     function switchTab(tabName) {
-      ['home', 'milestones', 'calendar', 'fun'].forEach(t => {
+      ['home', 'milestones', 'calendar', 'food', 'coupons'].forEach(t => {
         document.getElementById(`tab-${t}`).classList.toggle('hidden', t !== tabName);
-        const navBtn = document.getElementById(`nav-${t}`);
-        navBtn.className = t === tabName
+        document.getElementById(`nav-${t}`).className = t === tabName
           ? 'flex flex-col items-center gap-0.5 text-rose-500 font-black'
           : 'flex flex-col items-center gap-0.5 text-stone-400 font-bold';
       });
@@ -768,25 +1350,30 @@
 
     function togglePerspective() {
       appState.role = appState.role === 'me' ? 'partner' : 'me';
-      saveState();
-      updatePerspectiveUI();
-      renderQaSection();
+      saveState(); updatePerspectiveUI(); renderQaSection();
     }
 
     function updatePerspectiveUI() {
-      const isMe = appState.role === 'me';
-      document.getElementById('roleLabel').textContent = isMe ? '視角：我' : '視角：寶貝';
-      document.getElementById('roleDot').className = `w-2 h-2 rounded-full ${isMe ? 'bg-sky-500' : 'bg-rose-500'}`;
+      const who = appState.role;
+      document.getElementById('roleAvatarSlot').innerHTML = renderAvatarHtml(who, 'w-4 h-4 text-xs');
+      document.getElementById('roleLabel').textContent = `視角：${appState.profiles[who].name}`;
     }
 
-    // 初始化畫面
-    updatePerspectiveUI();
-    renderHeroMilestone();
-    renderMilestonesPage();
-    renderStatusSection();
-    renderQaSection();
-    renderCalendar();
-    renderCoupons();
+    function refreshAllUI() {
+      updatePerspectiveUI();
+      renderHeroMilestone();
+      renderTodayTimetableBanner();
+      renderMilestonesPage();
+      renderStatusSection();
+      renderQaSection();
+      renderCalendar();
+      renderWheel();
+      updatePayerButtons();
+      renderMealRecordsAndStats();
+      renderCoupons();
+    }
+
+    refreshAllUI();
   </script>
 </body>
 </html>
