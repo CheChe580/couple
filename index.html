@@ -386,7 +386,7 @@
       </p>
       <div class="space-y-2">
         <label class="text-[11px] font-bold text-stone-500 block">專屬情侶配對碼（建議英文＋數字）：</label>
-        <input id="syncCodeInput" type="text" placeholder="例如：our-love-520"
+        <input id="syncCodeInput" type="text" placeholder="例如：che58840"
           class="w-full text-xs px-3.5 py-2.5 rounded-xl bg-stone-50 border border-rose-200 font-bold focus:outline-none focus:border-rose-400" />
       </div>
       <div class="flex gap-2">
@@ -605,22 +605,17 @@
 
   <script>
     // ==================== Firebase 雲端即時同步設定 ====================
-    // 請將下方 6 個欄位替換為你在 Firebase Console 取得的 firebaseConfig
     const firebaseConfig = {
-      apiKey: "貼上你的_apiKey",
-      authDomain: "貼上你的_authDomain",
-      projectId: "貼上你的_projectId",
-      storageBucket: "貼上你的_storageBucket",
-      messagingSenderId: "貼上你的_messagingSenderId",
-      appId: "貼上你的_appId"
+      apiKey: "AIzaSyA-Wo_NTOQTjydVsW5cIIQ0lxVH8a-4KpI",
+      authDomain: "couple-a66d5.firebaseapp.com",
+      projectId: "couple-a66d5",
+      storageBucket: "couple-a66d5.firebasestorage.app",
+      messagingSenderId: "261593289809",
+      appId: "1:261593289809:web:310649dec2717b16fa9470"
     };
 
-    let db = null;
-    const isFirebaseConfigured = firebaseConfig.apiKey && !firebaseConfig.apiKey.includes("貼上你的");
-    if (isFirebaseConfigured) {
-      firebase.initializeApp(firebaseConfig);
-      db = firebase.firestore();
-    }
+    firebase.initializeApp(firebaseConfig);
+    const db = firebase.firestore();
 
     const PAIR_CODE_STORAGE_KEY = "ourspace_pair_code";
     const LOCAL_ROLE_STORAGE_KEY = "ourspace_local_role";
@@ -793,10 +788,6 @@
     }
 
     function saveCloudSyncCode() {
-      if (!isFirebaseConfigured) {
-        alert("尚未在程式碼中填入 firebaseConfig 金鑰！請先到 Firebase Console 複製金鑰並貼入 index.html。");
-        return;
-      }
       const val = document.getElementById("syncCodeInput").value.trim();
       if (!val) {
         alert("請輸入你們的專屬情侶配對碼！");
@@ -1399,7 +1390,7 @@
       const styles = {
         me: 'py-2 px-1.5 rounded-2xl text-xs font-black bg-sky-500 text-white shadow-sm transition flex items-center justify-center gap-1.5 truncate',
         partner: 'py-2 px-1.5 rounded-2xl text-xs font-black bg-rose-500 text-white shadow-sm transition flex items-center justify-center gap-1.5 truncate',
-        aa: 'py-2 px-1.5 rounded-2xl text-xs font-black bg-amber-500 text-white shadow-sm transition flex items-center justify-center gap-1 truncate'
+        aa: 'py-2 px-1.5 rounded-2xl text-xs font-black bg-amber-500 text-white shadow-sm transition flex items-center justify-center gap-1.5 truncate'
       };
       const inactive = 'py-2 px-1.5 rounded-2xl text-xs font-black bg-stone-100 text-stone-500 transition flex items-center justify-center gap-1.5 truncate';
 
