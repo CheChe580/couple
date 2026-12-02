@@ -41,23 +41,28 @@
 <body class="min-h-screen pb-24 max-w-md mx-auto relative overflow-x-hidden">
 
   <!-- 頂部導覽列 -->
-  <header class="sticky top-0 z-30 bg-[#FFF9F5]/90 backdrop-blur-md px-4 pt-3.5 pb-2.5 flex items-center justify-between border-b border-rose-100/70 gap-1.5">
-    <div class="flex items-center gap-2 min-w-0">
+  <header class="sticky top-0 z-30 bg-[#FFF9F5]/90 backdrop-blur-md px-3.5 pt-3.5 pb-2.5 flex items-center justify-between border-b border-rose-100/70 gap-1">
+    <div class="flex items-center gap-1.5 min-w-0">
       <span class="text-2xl shrink-0">🧸</span>
       <div class="min-w-0">
         <h1 class="font-black text-base tracking-tight text-rose-950 truncate">OurSpace</h1>
         <p class="text-[10px] text-rose-400 font-medium truncate">專屬你們的小宇宙</p>
       </div>
     </div>
-    <div class="flex items-center gap-1.5 shrink-0">
+    <div class="flex items-center gap-1 shrink-0">
+      <button onclick="openSyncModal()" id="cloudSyncBtn"
+        class="px-2 py-1.5 rounded-full text-[11px] font-bold bg-white border border-stone-200 text-stone-500 shadow-xs active:scale-95 transition flex items-center gap-1">
+        <span id="syncDot" class="w-2 h-2 rounded-full bg-stone-300 inline-block"></span>
+        <span id="syncLabel">配對同步</span>
+      </button>
       <button onclick="openProfileModal()"
-        class="px-2.5 py-1.5 rounded-full text-[11px] font-bold bg-white border border-rose-200 text-stone-600 shadow-xs active:scale-95 transition">
-        👤 頭像暱稱
+        class="px-2 py-1.5 rounded-full text-[11px] font-bold bg-white border border-rose-200 text-stone-600 shadow-xs active:scale-95 transition">
+        👤 頭像
       </button>
       <button onclick="togglePerspective()" id="perspectiveBtn"
-        class="flex items-center gap-1.5 px-2.5 py-1.5 rounded-full text-[11px] font-bold bg-white border border-rose-200 text-rose-600 shadow-xs active:scale-95 transition">
+        class="flex items-center gap-1 px-2 py-1.5 rounded-full text-[11px] font-bold bg-white border border-rose-200 text-rose-600 shadow-xs active:scale-95 transition">
         <span id="roleAvatarSlot"></span>
-        <span id="roleLabel" class="max-w-[68px] truncate">視角：我</span>
+        <span id="roleLabel" class="max-w-[54px] truncate">我</span>
       </button>
     </div>
   </header>
@@ -294,7 +299,7 @@
           <button type="button" onclick="selectPayer('partner')" id="payer-partner"
             class="py-2 px-1.5 rounded-2xl text-xs font-black bg-stone-100 text-stone-500 transition flex items-center justify-center gap-1.5 truncate"></button>
           <button type="button" onclick="selectPayer('aa')" id="payer-aa"
-            class="py-2 px-1.5 rounded-2xl text-xs font-black bg-stone-100 text-stone-500 transition flex items-center justify-center gap-1 truncate">
+            class="py-2 px-1.5 rounded-2xl text-xs font-black bg-stone-100 text-stone-500 transition flex items-center justify-center gap-1.5 truncate">
             <span>🤝</span><span>各自付 AA</span>
           </button>
         </div>
@@ -368,6 +373,34 @@
     </section>
 
   </main>
+
+  <!-- ==================== 彈窗 0：情侶雙人配對同步 ==================== -->
+  <div id="syncModal" class="fixed inset-0 z-50 bg-black/45 backdrop-blur-xs hidden items-end sm:items-center justify-center p-4">
+    <div class="bg-white w-full max-w-md rounded-3xl p-5 space-y-4 shadow-xl">
+      <div class="flex items-center justify-between">
+        <h3 class="text-base font-black text-stone-800">☁️ 情侶雙人即時同步設定</h3>
+        <button onclick="closeSyncModal()" class="text-stone-400 text-lg font-bold">✕</button>
+      </div>
+      <p class="text-xs text-stone-500 leading-relaxed">
+        只要你與另一半在各自手機輸入一模一樣的<strong class="text-rose-500">「專屬配對碼」</strong>，雙方的狀態、紀念日、課表、記帳與兌換券就會在 1 秒內自動同步！
+      </p>
+      <div class="space-y-2">
+        <label class="text-[11px] font-bold text-stone-500 block">專屬情侶配對碼（建議英文＋數字）：</label>
+        <input id="syncCodeInput" type="text" placeholder="例如：our-love-520"
+          class="w-full text-xs px-3.5 py-2.5 rounded-xl bg-stone-50 border border-rose-200 font-bold focus:outline-none focus:border-rose-400" />
+      </div>
+      <div class="flex gap-2">
+        <button onclick="disconnectCloudSync()"
+          class="px-4 py-3 rounded-2xl bg-stone-100 text-stone-500 text-xs font-black active:scale-95 transition">
+          解除配對
+        </button>
+        <button onclick="saveCloudSyncCode()"
+          class="flex-1 py-3 rounded-2xl bg-rose-500 text-white text-xs font-black shadow-md active:scale-95 transition">
+          開始雙人即時同步
+        </button>
+      </div>
+    </div>
+  </div>
 
   <!-- ==================== 彈窗 1：編輯雙人頭像與暱稱 ==================== -->
   <div id="profileModal" class="fixed inset-0 z-50 bg-black/45 backdrop-blur-xs hidden items-end sm:items-center justify-center p-4">
@@ -566,7 +599,35 @@
     </button>
   </nav>
 
+  <!-- Firebase App & Firestore SDK -->
+  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
+
   <script>
+    // ==================== Firebase 雲端即時同步設定 ====================
+    // 請將下方 6 個欄位替換為你在 Firebase Console 取得的 firebaseConfig
+    const firebaseConfig = {
+      apiKey: "貼上你的_apiKey",
+      authDomain: "貼上你的_authDomain",
+      projectId: "貼上你的_projectId",
+      storageBucket: "貼上你的_storageBucket",
+      messagingSenderId: "貼上你的_messagingSenderId",
+      appId: "貼上你的_appId"
+    };
+
+    let db = null;
+    const isFirebaseConfigured = firebaseConfig.apiKey && !firebaseConfig.apiKey.includes("貼上你的");
+    if (isFirebaseConfigured) {
+      firebase.initializeApp(firebaseConfig);
+      db = firebase.firestore();
+    }
+
+    const PAIR_CODE_STORAGE_KEY = "ourspace_pair_code";
+    const LOCAL_ROLE_STORAGE_KEY = "ourspace_local_role";
+    let currentPairCode = localStorage.getItem(PAIR_CODE_STORAGE_KEY) || "";
+    let unsubscribeSnapshot = null;
+    let isApplyingRemoteUpdate = false;
+
     // ==================== 全域狀態與初始化 ====================
     const TODAY = new Date();
     TODAY.setHours(0, 0, 0, 0);
@@ -581,7 +642,7 @@
     const WHEEL_COLORS = ['#FDA4AF', '#FDE68A', '#BAE6FD', '#FBCFE8', '#FED7AA', '#A7F3D0', '#DDD6FE', '#FECDD3'];
 
     const defaultState = {
-      role: 'me',
+      role: localStorage.getItem(LOCAL_ROLE_STORAGE_KEY) || 'me',
       profiles: {
         me: { name: '我', avatarType: 'emoji', avatarVal: '👦' },
         partner: { name: '寶貝', avatarType: 'emoji', avatarVal: '👧' }
@@ -634,13 +695,128 @@
     };
 
     let appState = JSON.parse(localStorage.getItem('ourspace_merged_v1')) || defaultState;
+    appState.role = localStorage.getItem(LOCAL_ROLE_STORAGE_KEY) || appState.role || 'me';
     if (!appState.profiles) appState.profiles = defaultState.profiles;
     if (!appState.timetables) appState.timetables = defaultState.timetables;
     if (!appState.foodOptions) appState.foodOptions = defaultState.foodOptions;
     if (!appState.mealRecords) appState.mealRecords = defaultState.mealRecords;
 
+    function getSharedPayload() {
+      const { role, ...sharedData } = appState;
+      return sharedData;
+    }
+
     function saveState() {
+      localStorage.setItem(LOCAL_ROLE_STORAGE_KEY, appState.role);
       localStorage.setItem('ourspace_merged_v1', JSON.stringify(appState));
+
+      if (db && currentPairCode && !isApplyingRemoteUpdate) {
+        db.collection("ourspace_couples").doc(currentPairCode).set({
+          state: getSharedPayload(),
+          updatedAt: Date.now()
+        }).catch(err => {
+          console.error("[雲端同步寫入失敗]", err);
+          updateSyncBadgeUI("error");
+        });
+      }
+    }
+
+    function updateSyncBadgeUI(status) {
+      const btn = document.getElementById("cloudSyncBtn");
+      const dot = document.getElementById("syncDot");
+      const label = document.getElementById("syncLabel");
+      if (!btn || !dot || !label) return;
+
+      if (!currentPairCode) {
+        btn.className = "px-2 py-1.5 rounded-full text-[11px] font-bold bg-white border border-stone-200 text-stone-500 shadow-xs active:scale-95 transition flex items-center gap-1";
+        dot.className = "w-2 h-2 rounded-full bg-stone-300 inline-block";
+        label.textContent = "配對同步";
+      } else if (status === "error") {
+        btn.className = "px-2 py-1.5 rounded-full text-[11px] font-bold bg-red-50 border border-red-200 text-red-600 shadow-xs active:scale-95 transition flex items-center gap-1";
+        dot.className = "w-2 h-2 rounded-full bg-red-500 inline-block";
+        label.textContent = "同步異常";
+      } else {
+        btn.className = "px-2 py-1.5 rounded-full text-[11px] font-bold bg-emerald-50 border border-emerald-200 text-emerald-700 shadow-xs active:scale-95 transition flex items-center gap-1";
+        dot.className = "w-2 h-2 rounded-full bg-emerald-500 inline-block animate-pulse";
+        label.textContent = "已同步";
+      }
+    }
+
+    function startCoupleCloudListener(code) {
+      if (unsubscribeSnapshot) {
+        unsubscribeSnapshot();
+        unsubscribeSnapshot = null;
+      }
+      if (!db || !code) {
+        updateSyncBadgeUI("off");
+        return;
+      }
+
+      updateSyncBadgeUI("connected");
+      const docRef = db.collection("ourspace_couples").doc(code);
+
+      unsubscribeSnapshot = docRef.onSnapshot((doc) => {
+        if (!doc.exists) {
+          saveState();
+          return;
+        }
+        const remoteDoc = doc.data();
+        if (!remoteDoc || !remoteDoc.state) return;
+
+        const localSharedStr = JSON.stringify(getSharedPayload());
+        const remoteSharedStr = JSON.stringify(remoteDoc.state);
+
+        if (localSharedStr !== remoteSharedStr) {
+          isApplyingRemoteUpdate = true;
+          const keepLocalRole = appState.role;
+          appState = { ...remoteDoc.state, role: keepLocalRole };
+          localStorage.setItem('ourspace_merged_v1', JSON.stringify(appState));
+          refreshAllUI();
+          isApplyingRemoteUpdate = false;
+        }
+        updateSyncBadgeUI("connected");
+      }, (err) => {
+        console.error("[Firebase 監聽失敗]", err);
+        updateSyncBadgeUI("error");
+      });
+    }
+
+    function openSyncModal() {
+      document.getElementById("syncCodeInput").value = currentPairCode;
+      document.getElementById("syncModal").classList.remove("hidden");
+      document.getElementById("syncModal").classList.add("flex");
+    }
+
+    function closeSyncModal() {
+      document.getElementById("syncModal").classList.add("hidden");
+      document.getElementById("syncModal").classList.remove("flex");
+    }
+
+    function saveCloudSyncCode() {
+      if (!isFirebaseConfigured) {
+        alert("尚未在程式碼中填入 firebaseConfig 金鑰！請先到 Firebase Console 複製金鑰並貼入 index.html。");
+        return;
+      }
+      const val = document.getElementById("syncCodeInput").value.trim();
+      if (!val) {
+        alert("請輸入你們的專屬情侶配對碼！");
+        return;
+      }
+      currentPairCode = val;
+      localStorage.setItem(PAIR_CODE_STORAGE_KEY, currentPairCode);
+      closeSyncModal();
+      startCoupleCloudListener(currentPairCode);
+    }
+
+    function disconnectCloudSync() {
+      currentPairCode = "";
+      localStorage.removeItem(PAIR_CODE_STORAGE_KEY);
+      if (unsubscribeSnapshot) {
+        unsubscribeSnapshot();
+        unsubscribeSnapshot = null;
+      }
+      updateSyncBadgeUI("off");
+      closeSyncModal();
     }
 
     // ==================== 頭像與暱稱輔助與編輯 ====================
@@ -694,14 +870,14 @@
         const img = new Image();
         img.onload = function() {
           const canvas = document.createElement('canvas');
-          const size = 160;
+          const size = 120;
           canvas.width = size;
           canvas.height = size;
           const ctx = canvas.getContext('2d');
           const minSide = Math.min(img.width, img.height);
           ctx.drawImage(img, (img.width - minSide) / 2, (img.height - minSide) / 2, minSide, minSide, 0, 0, size, size);
           tempProfiles[who].avatarType = 'image';
-          tempProfiles[who].avatarVal = canvas.toDataURL('image/jpeg', 0.82);
+          tempProfiles[who].avatarVal = canvas.toDataURL('image/jpeg', 0.75);
           refreshModalPreviews();
         };
         img.src = e.target.result;
@@ -1129,7 +1305,7 @@
     function closeEventModal() { document.getElementById('eventModal').classList.add('hidden'); document.getElementById('eventModal').classList.remove('flex'); }
     function saveCalendarEvent() {
       const title = document.getElementById('evTitleInput').value.trim();
-      const time = document.getElementById('evTimeInput').value || '18:00';
+      const time = document.getElementById('evTimeInput').value || '18:30';
       const owner = document.getElementById('evOwnerInput').value;
       if (!title) return;
       appState.events.push({ id: Date.now(), day: appState.selectedDay, time, title, owner });
@@ -1356,7 +1532,7 @@
     function updatePerspectiveUI() {
       const who = appState.role;
       document.getElementById('roleAvatarSlot').innerHTML = renderAvatarHtml(who, 'w-4 h-4 text-xs');
-      document.getElementById('roleLabel').textContent = `視角：${appState.profiles[who].name}`;
+      document.getElementById('roleLabel').textContent = appState.profiles[who].name;
     }
 
     function refreshAllUI() {
@@ -1374,6 +1550,11 @@
     }
 
     refreshAllUI();
+    if (currentPairCode) {
+      startCoupleCloudListener(currentPairCode);
+    } else {
+      updateSyncBadgeUI("off");
+    }
   </script>
 </body>
 </html>
