@@ -234,9 +234,19 @@
 
       <!-- 每日一問（默契解鎖） -->
       <div class="bg-white rounded-3xl p-4 border border-amber-100 soft-shadow space-y-3">
-        <div class="flex items-center justify-between">
+        <div class="flex items-center justify-between gap-2">
           <span class="px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-700 text-[11px] font-black">💌 每日一問 · 雙方填寫解鎖</span>
-          <span class="text-[11px] text-stone-400" id="qaUnlockStatus">待解鎖</span>
+          <div class="flex items-center gap-1.5 shrink-0">
+            <button type="button" onclick="cycleQaQuestion()"
+              class="px-2 py-0.5 rounded-lg bg-amber-50 text-amber-700 text-[10px] font-bold border border-amber-200 active:scale-95 transition">
+              🎲 換一題
+            </button>
+            <button type="button" onclick="addCustomQaQuestion()"
+              class="px-2 py-0.5 rounded-lg bg-rose-50 text-rose-600 text-[10px] font-bold border border-rose-200 active:scale-95 transition">
+              ＋ 出題
+            </button>
+            <span class="text-[11px] text-stone-400" id="qaUnlockStatus">待解鎖</span>
+          </div>
         </div>
         <p class="text-sm font-black text-stone-800" id="qaQuestion">「如果這個週末可以瞬間移動，你最想帶對方去哪裡？」</p>
 
@@ -428,6 +438,11 @@
           <div class="w-full h-2.5 bg-rose-200 rounded-full overflow-hidden flex">
             <div id="meRatioBar" class="h-full bg-sky-400 transition-all duration-500" style="width: 50%"></div>
           </div>
+        </div>
+
+        <!-- 差額結算小提示 -->
+        <div id="balanceTipBox" class="px-3 py-2 rounded-2xl bg-amber-50/80 border border-amber-200/70 text-[11px] font-bold text-amber-800">
+          💡 目前雙人餐費打平，繼續甜蜜約會！
         </div>
 
         <div class="pt-2 border-t border-stone-100 space-y-2">
@@ -727,7 +742,7 @@
   <script>
     // ==================== 版本號與自動更新檢查 ====================
     // 每次更新 GitHub 上的 index.html 時，修改此版本字串即可通知另一端更新
-    const APP_VERSION = "2026.12.03.1";
+    const APP_VERSION = "2026.12.03.2";
     const SEEN_VERSION_KEY = "ourspace_seen_app_version";
     let pendingRemoteVersion = null;
 
@@ -836,6 +851,13 @@
       memos: [
         { id: 201, title: '晚上一起喝水＆吃維他命 💊', date: getLocalTodayStr(), time: '21:30', owner: 'our', done: false, alerted: false }
       ],
+      qaQuestions: [
+        '如果這個週末可以瞬間移動，你最想帶對方去哪裡？',
+        '我們第一次見面或約會時，你心裡的第一個念頭是什麼？',
+        '最近哪一個小舉動或一句話，讓你覺得被寵愛或很暖心？',
+        '如果一起去夜市或逛街，你最想買什麼給對方？'
+      ],
+      qaIndex: 0,
       qa: {
         me: '',
         partner: '想去北海道看雪順便吃帝王蟹！'
@@ -885,6 +907,8 @@
     appState.role = localStorage.getItem(LOCAL_ROLE_STORAGE_KEY) || appState.role || 'me';
     if (!appState.profiles) appState.profiles = defaultState.profiles;
     if (!appState.memos) appState.memos = defaultState.memos;
+    if (!Array.isArray(appState.qaQuestions) || !appState.qaQuestions.length) appState.qaQuestions = defaultState.qaQuestions;
+    if (typeof appState.qaIndex !== 'number') appState.qaIndex = 0;
     if (!appState.timetables) appState.timetables = defaultState.timetables;
     if (!appState.foodOptions) appState.foodOptions = defaultState.foodOptions;
     if (!appState.mealRecords) appState.mealRecords = defaultState.mealRecords;
@@ -990,6 +1014,10 @@
             selectedDateStr: remoteDoc.state.selectedDateStr ?? keepSelectedDateStr
           };
           if (!appState.memos) appState.memos = [];
+          if (!Array.isArray(appState.qaQuestions) || !appState.qaQuestions.length) {
+            appState.qaQuestions = defaultState.qaQuestions;
+          }
+          if (typeof appState.qaIndex !== 'number') appState.qaIndex = 0;
           localStorage.setItem('ourspace_merged_v1', JSON.stringify(appState));
           refreshAllUI();
           isApplyingRemoteUpdate = false;
@@ -1478,6 +1506,10 @@
     }
 
     function renderQaSection() {
+      const qList = appState.qaQuestions && appState.qaQuestions.length ? appState.qaQuestions : defaultState.qaQuestions;
+      const idx = ((appState.qaIndex || 0) % qList.length + qList.length) % qList.length;
+      document.getElementById('qaQuestion').textContent = `「${qList[idx]}」`;
+
       const { me, partner } = appState.qa;
       const unlocked = Boolean(me && partner);
       const statusBadge = document.getElementById('qaUnlockStatus');
@@ -1496,9 +1528,29 @@
         document.getElementById('qaPartnerAns').textContent = partner;
       } else {
         statusBadge.textContent = appState.qa[appState.role] ? '等待對方回答中...' : '待你填寫';
+        statusBadge.className = 'text-[11px] text-stone-400';
         inputBox.classList.remove('hidden');
         ansBox.classList.add('hidden');
       }
+    }
+
+    function cycleQaQuestion() {
+      const qList = appState.qaQuestions && appState.qaQuestions.length ? appState.qaQuestions : defaultState.qaQuestions;
+      appState.qaIndex = ((appState.qaIndex || 0) + 1) % qList.length;
+      appState.qa = { me: '', partner: '' };
+      saveState();
+      renderQaSection();
+    }
+
+    function addCustomQaQuestion() {
+      const qText = prompt('輸入想問對方的題目：');
+      if (!qText || !qText.trim()) return;
+      if (!Array.isArray(appState.qaQuestions)) appState.qaQuestions = [...defaultState.qaQuestions];
+      appState.qaQuestions.push(qText.trim());
+      appState.qaIndex = appState.qaQuestions.length - 1;
+      appState.qa = { me: '', partner: '' };
+      saveState();
+      renderQaSection();
     }
 
     function submitQaAnswer() {
@@ -1930,6 +1982,18 @@
       document.getElementById('meRatioLabel').textContent = `${meName} ${mePct}%`;
       document.getElementById('partnerRatioLabel').textContent = `${ptName} ${100 - mePct}%`;
       document.getElementById('meRatioBar').style.width = `${mePct}%`;
+
+      const balanceTipEl = document.getElementById('balanceTipBox');
+      if (balanceTipEl) {
+        const diff = meTotal - partnerTotal;
+        if (diff > 0) {
+          balanceTipEl.textContent = `💡 ${meName} 比 ${ptName} 多付 NT$ ${diff.toLocaleString()}，下次可以讓 ${ptName} 請客或補回差額！`;
+        } else if (diff < 0) {
+          balanceTipEl.textContent = `💡 ${ptName} 比 ${meName} 多付 NT$ ${Math.abs(diff).toLocaleString()}，下次可以讓 ${meName} 請客或補回差額！`;
+        } else {
+          balanceTipEl.textContent = `💡 目前雙人餐費打平，繼續甜蜜約會！`;
+        }
+      }
 
       const listEl = document.getElementById('recordsList');
       if (!appState.mealRecords.length) {
