@@ -31,6 +31,13 @@
     .animate-tear {
       animation: tearOff 0.45s ease forwards;
     }
+    @keyframes popAlert {
+      0% { transform: translateY(-20px) scale(0.95); opacity: 0; }
+      100% { transform: translateY(0) scale(1); opacity: 1; }
+    }
+    .animate-pop-alert {
+      animation: popAlert 0.35s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
     .wheel-transition {
       transition: transform 3.2s cubic-bezier(0.17, 0.89, 0.24, 1);
     }
@@ -39,6 +46,23 @@
   </style>
 </head>
 <body class="min-h-screen pb-24 max-w-md mx-auto relative overflow-x-hidden">
+
+  <!-- 到點提醒置頂橫幅 -->
+  <div id="alarmBanner" class="fixed top-3 left-3 right-3 max-w-md mx-auto z-50 hidden">
+    <div class="bg-gradient-to-r from-rose-500 to-amber-500 text-white rounded-3xl p-4 shadow-2xl border-2 border-white animate-pop-alert flex items-center justify-between gap-3">
+      <div class="flex items-center gap-3 min-w-0">
+        <span class="text-3xl animate-bounce shrink-0">⏰</span>
+        <div class="min-w-0">
+          <p class="text-[11px] font-bold opacity-90" id="alarmBannerMeta">時間到囉！</p>
+          <p class="text-sm font-black truncate" id="alarmBannerTitle">備忘錄提醒</p>
+        </div>
+      </div>
+      <button onclick="dismissAlarmBanner()"
+        class="px-3.5 py-2 rounded-2xl bg-white text-rose-600 text-xs font-black shadow-xs active:scale-95 transition shrink-0">
+        我知道了
+      </button>
+    </div>
+  </div>
 
   <!-- 頂部導覽列 -->
   <header class="sticky top-0 z-30 bg-[#FFF9F5]/90 backdrop-blur-md px-3.5 pt-3.5 pb-2.5 flex items-center justify-between border-b border-rose-100/70 gap-1">
@@ -121,6 +145,31 @@
           <p class="text-[10px] text-stone-400 font-bold mt-1">雙人累計餐費</p>
           <p id="homeFoodTotal" class="text-xs font-black text-stone-800 truncate mt-0.5">NT$ 0</p>
         </div>
+      </div>
+
+      <!-- 雙人定時備忘錄（含時間到了提醒） -->
+      <div class="bg-white rounded-3xl p-4 border border-amber-100 soft-shadow space-y-3">
+        <div class="flex items-center justify-between">
+          <div class="flex items-center gap-1.5">
+            <h2 class="text-sm font-black text-stone-800">📝 雙人定時備忘錄</h2>
+            <span id="memoPendingCount" class="px-2 py-0.5 rounded-full bg-amber-100 text-amber-700 text-[10px] font-black">0 待辦</span>
+          </div>
+          <button onclick="openMemoModal()"
+            class="px-3 py-1.5 rounded-xl bg-amber-500 text-white text-[11px] font-black shadow-xs active:scale-95 transition">
+            ＋ 新增提醒
+          </button>
+        </div>
+
+        <!-- 瀏覽器系統通知授權提示條 -->
+        <div id="notifPermBanner" class="p-2.5 rounded-2xl bg-amber-50/80 border border-amber-200/70 flex items-center justify-between gap-2">
+          <p class="text-[11px] text-amber-800 font-bold">🔔 開啟通知權限，時間到會發出提示音與通知</p>
+          <button onclick="requestNotifPermission()"
+            class="px-2.5 py-1 rounded-xl bg-amber-500 text-white text-[10px] font-black shrink-0 active:scale-95 transition">
+            開啟提醒
+          </button>
+        </div>
+
+        <div id="memoList" class="space-y-2"></div>
       </div>
 
       <!-- 雙人即時狀態燈號 -->
@@ -382,7 +431,7 @@
         <button onclick="closeSyncModal()" class="text-stone-400 text-lg font-bold">✕</button>
       </div>
       <p class="text-xs text-stone-500 leading-relaxed">
-        只要你與另一半在各自手機輸入一模一樣的<strong class="text-rose-500">「專屬配對碼」</strong>，雙方的狀態、紀念日、課表、記帳與兌換券就會在 1 秒內自動同步！
+        只要你與另一半在各自手機輸入一模一樣的<strong class="text-rose-500">「專屬配對碼」</strong>，雙方的狀態、備忘錄、紀念日、課表、記帳與兌換券就會在 1 秒內自動同步！
       </p>
       <div class="space-y-2">
         <label class="text-[11px] font-bold text-stone-500 block">專屬情侶配對碼（建議英文＋數字）：</label>
@@ -399,6 +448,47 @@
           開始雙人即時同步
         </button>
       </div>
+    </div>
+  </div>
+
+  <!-- ==================== 彈窗 0.5：新增定時備忘錄 ==================== -->
+  <div id="memoModal" class="fixed inset-0 z-50 bg-black/45 backdrop-blur-xs hidden items-end sm:items-center justify-center p-4">
+    <div class="bg-white w-full max-w-md rounded-3xl p-5 space-y-4 shadow-xl">
+      <div class="flex items-center justify-between">
+        <h3 class="text-base font-black text-stone-800">⏰ 新增定時備忘錄</h3>
+        <button onclick="closeMemoModal()" class="text-stone-400 text-lg font-bold">✕</button>
+      </div>
+
+      <div class="space-y-3">
+        <div>
+          <label class="text-[11px] font-bold text-stone-500 block mb-1">要做什麼事情：</label>
+          <input id="memoTitleInput" type="text" placeholder="例如：吃維他命、記得洗衣服、接寶貝下課"
+            class="w-full text-xs px-3.5 py-2.5 rounded-xl bg-stone-50 border border-stone-200 font-bold focus:outline-none focus:border-amber-400" />
+        </div>
+
+        <div class="grid grid-cols-2 gap-2">
+          <div>
+            <label class="text-[11px] font-bold text-stone-500 block mb-1">日期：</label>
+            <input id="memoDateInput" type="date"
+              class="w-full text-xs px-3 py-2.5 rounded-xl bg-stone-50 border border-stone-200" />
+          </div>
+          <div>
+            <label class="text-[11px] font-bold text-stone-500 block mb-1">幾點提醒：</label>
+            <input id="memoTimeInput" type="time"
+              class="w-full text-xs px-3 py-2.5 rounded-xl bg-stone-50 border border-stone-200 font-bold" />
+          </div>
+        </div>
+
+        <div>
+          <label class="text-[11px] font-bold text-stone-500 block mb-1">提醒對象：</label>
+          <select id="memoOwnerInput" class="w-full text-xs px-3.5 py-2.5 rounded-xl bg-stone-50 border border-stone-200 font-bold"></select>
+        </div>
+      </div>
+
+      <button onclick="saveMemoItem()"
+        class="w-full py-3 rounded-2xl bg-amber-500 text-white text-xs font-black shadow-md active:scale-95 transition">
+        儲存並開啟時間提醒
+      </button>
     </div>
   </div>
 
@@ -633,6 +723,14 @@
       return d.toISOString().split('T')[0];
     }
 
+    function getLocalTodayStr() {
+      const now = new Date();
+      const y = now.getFullYear();
+      const m = String(now.getMonth() + 1).padStart(2, '0');
+      const d = String(now.getDate()).padStart(2, '0');
+      return `${y}-${m}-${d}`;
+    }
+
     const WEEKDAY_NAMES = ['', '週一', '週二', '週三', '週四', '週五', '週六', '週日'];
     const WHEEL_COLORS = ['#FDA4AF', '#FDE68A', '#BAE6FD', '#FBCFE8', '#FED7AA', '#A7F3D0', '#DDD6FE', '#FECDD3'];
 
@@ -646,6 +744,9 @@
         me: { emoji: '📚', text: '認真上課中', note: '下課一起吃飯嗎？', time: '剛剛' },
         partner: { emoji: '🥺', text: '好想你喔', note: '今天有點累想抱抱', time: '5分鐘前' }
       },
+      memos: [
+        { id: 201, title: '晚上一起喝水＆吃維他命 💊', date: getLocalTodayStr(), time: '21:30', owner: 'our', done: false, alerted: false }
+      ],
       qa: {
         me: '',
         partner: '想去北海道看雪順便吃帝王蟹！'
@@ -692,6 +793,7 @@
     let appState = JSON.parse(localStorage.getItem('ourspace_merged_v1')) || defaultState;
     appState.role = localStorage.getItem(LOCAL_ROLE_STORAGE_KEY) || appState.role || 'me';
     if (!appState.profiles) appState.profiles = defaultState.profiles;
+    if (!appState.memos) appState.memos = defaultState.memos;
     if (!appState.timetables) appState.timetables = defaultState.timetables;
     if (!appState.foodOptions) appState.foodOptions = defaultState.foodOptions;
     if (!appState.mealRecords) appState.mealRecords = defaultState.mealRecords;
@@ -765,6 +867,7 @@
           isApplyingRemoteUpdate = true;
           const keepLocalRole = appState.role;
           appState = { ...remoteDoc.state, role: keepLocalRole };
+          if (!appState.memos) appState.memos = [];
           localStorage.setItem('ourspace_merged_v1', JSON.stringify(appState));
           refreshAllUI();
           isApplyingRemoteUpdate = false;
@@ -808,6 +911,210 @@
       }
       updateSyncBadgeUI("off");
       closeSyncModal();
+    }
+
+    // ==================== 雙人定時備忘錄與到點提醒 ====================
+    function playChimeSound() {
+      try {
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        if (!AudioCtx) return;
+        const ctx = new AudioCtx();
+        const notes = [523.25, 659.25, 783.99, 1046.50]; // C5 E5 G5 C6
+        notes.forEach((freq, idx) => {
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(freq, ctx.currentTime + idx * 0.14);
+          gain.gain.setValueAtTime(0.18, ctx.currentTime + idx * 0.14);
+          gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + idx * 0.14 + 0.45);
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+          osc.start(ctx.currentTime + idx * 0.14);
+          osc.stop(ctx.currentTime + idx * 0.14 + 0.46);
+        });
+      } catch (e) {}
+    }
+
+    function updateNotifPermissionBanner() {
+      const banner = document.getElementById('notifPermBanner');
+      if (!banner) return;
+      if (!('Notification' in window) || Notification.permission === 'granted') {
+        banner.classList.add('hidden');
+      } else {
+        banner.classList.remove('hidden');
+      }
+    }
+
+    function requestNotifPermission() {
+      playChimeSound();
+      if ('Notification' in window) {
+        Notification.requestPermission().then(() => {
+          updateNotifPermissionBanner();
+        });
+      } else {
+        document.getElementById('notifPermBanner').classList.add('hidden');
+      }
+    }
+
+    function openMemoModal() {
+      const now = new Date();
+      now.setMinutes(now.getMinutes() + 10);
+      const hh = String(now.getHours()).padStart(2, '0');
+      const mm = String(now.getMinutes()).padStart(2, '0');
+
+      document.getElementById('memoDateInput').value = getLocalTodayStr();
+      document.getElementById('memoTimeInput').value = `${hh}:${mm}`;
+      document.getElementById('memoOwnerInput').innerHTML = `
+        <option value="our">💖 提醒我們倆</option>
+        <option value="me">${appState.profiles.me.name} 的備忘</option>
+        <option value="partner">${appState.profiles.partner.name} 的備忘</option>
+      `;
+      document.getElementById('memoModal').classList.remove('hidden');
+      document.getElementById('memoModal').classList.add('flex');
+    }
+
+    function closeMemoModal() {
+      document.getElementById('memoModal').classList.add('hidden');
+      document.getElementById('memoModal').classList.remove('flex');
+    }
+
+    function saveMemoItem() {
+      const title = document.getElementById('memoTitleInput').value.trim();
+      const date = document.getElementById('memoDateInput').value || getLocalTodayStr();
+      const time = document.getElementById('memoTimeInput').value || '12:00';
+      const owner = document.getElementById('memoOwnerInput').value;
+      if (!title) return alert('請輸入要提醒的事項內容！');
+
+      appState.memos.unshift({
+        id: Date.now(),
+        title,
+        date,
+        time,
+        owner,
+        done: false,
+        alerted: false
+      });
+
+      document.getElementById('memoTitleInput').value = '';
+      saveState();
+      closeMemoModal();
+      renderMemos();
+    }
+
+    function toggleMemoDone(id) {
+      const item = appState.memos.find(m => m.id === id);
+      if (!item) return;
+      item.done = !item.done;
+      if (item.done) item.alerted = true;
+      saveState();
+      renderMemos();
+    }
+
+    function deleteMemoItem(id) {
+      appState.memos = appState.memos.filter(m => m.id !== id);
+      saveState();
+      renderMemos();
+    }
+
+    function showAlarmBanner(memo) {
+      const meName = appState.profiles.me.name;
+      const ptName = appState.profiles.partner.name;
+      const whoLabel = memo.owner === 'our' ? '💖 雙人提醒' : (memo.owner === 'me' ? `提醒 ${meName}` : `提醒 ${ptName}`);
+
+      document.getElementById('alarmBannerMeta').textContent = `⏰ ${memo.time} 時間到了 · ${whoLabel}`;
+      document.getElementById('alarmBannerTitle').textContent = memo.title;
+      document.getElementById('alarmBanner').classList.remove('hidden');
+
+      playChimeSound();
+      if (navigator.vibrate) navigator.vibrate([250, 120, 250]);
+
+      if ('Notification' in window && Notification.permission === 'granted') {
+        try {
+          new Notification(`⏰ OurSpace 時間提醒 (${memo.time})`, {
+            body: `${whoLabel}：${memo.title}`
+          });
+        } catch (e) {}
+      }
+    }
+
+    function dismissAlarmBanner() {
+      document.getElementById('alarmBanner').classList.add('hidden');
+    }
+
+    function checkDueMemos() {
+      if (!appState.memos || appState.memos.length === 0) return;
+      const now = new Date();
+      let triggered = false;
+
+      appState.memos.forEach(memo => {
+        if (memo.done || memo.alerted) return;
+        const target = new Date(`${memo.date}T${memo.time}:00`);
+        const diffMs = now.getTime() - target.getTime();
+        // 時間一到（或 30 分鐘內剛過點尚未提醒過）立即觸發
+        if (diffMs >= 0 && diffMs <= 30 * 60 * 1000) {
+          memo.alerted = true;
+          triggered = true;
+          showAlarmBanner(memo);
+        }
+      });
+
+      if (triggered) {
+        saveState();
+        renderMemos();
+      }
+    }
+
+    function renderMemos() {
+      const meName = appState.profiles.me.name;
+      const ptName = appState.profiles.partner.name;
+      const list = appState.memos || [];
+      const pending = list.filter(m => !m.done).length;
+      document.getElementById('memoPendingCount').textContent = `${pending} 待辦`;
+
+      const container = document.getElementById('memoList');
+      if (list.length === 0) {
+        container.innerHTML = `<p class="text-xs text-stone-400 text-center py-3">目前沒有備忘錄，點右上角新增時間提醒 ✨</p>`;
+        return;
+      }
+
+      const sorted = [...list].sort((a, b) => {
+        if (a.done !== b.done) return a.done ? 1 : -1;
+        return `${a.date} ${a.time}`.localeCompare(`${b.date} ${b.time}`);
+      });
+
+      const todayStr = getLocalTodayStr();
+
+      container.innerHTML = sorted.map(m => {
+        const whoBadge = m.owner === 'our'
+          ? `<span class="px-1.5 py-0.5 rounded bg-rose-100 text-rose-600 text-[10px] font-black">💖 我們</span>`
+          : (m.owner === 'me'
+            ? `<span class="px-1.5 py-0.5 rounded bg-sky-100 text-sky-600 text-[10px] font-black">${meName}</span>`
+            : `<span class="px-1.5 py-0.5 rounded bg-amber-100 text-amber-700 text-[10px] font-black">${ptName}</span>`);
+
+        const dateTag = m.date === todayStr ? '今天' : m.date.slice(5);
+        const statusTag = m.done
+          ? `<span class="text-[10px] text-emerald-600 font-bold">已完成</span>`
+          : (m.alerted ? `<span class="text-[10px] text-rose-500 font-bold">🔔 已到點</span>` : `<span class="text-[10px] text-amber-600 font-bold">⏰ ${dateTag} ${m.time}</span>`);
+
+        return `
+          <div class="p-2.5 rounded-2xl border ${m.done ? 'bg-stone-50/70 border-stone-100 opacity-60' : 'bg-amber-50/40 border-amber-100'} flex items-center justify-between gap-2">
+            <div class="flex items-center gap-2.5 min-w-0">
+              <button onclick="toggleMemoDone(${m.id})"
+                class="w-5 h-5 rounded-full border-2 ${m.done ? 'bg-emerald-500 border-emerald-500 text-white' : 'border-amber-400 bg-white'} flex items-center justify-center text-[11px] font-black shrink-0 transition">
+                ${m.done ? '✓' : ''}
+              </button>
+              <div class="min-w-0">
+                <div class="flex items-center gap-1.5">
+                  ${whoBadge}
+                  ${statusTag}
+                </div>
+                <p class="text-xs font-black text-stone-800 mt-0.5 truncate ${m.done ? 'line-through text-stone-400' : ''}">${m.title}</p>
+              </div>
+            </div>
+            <button onclick="deleteMemoItem(${m.id})" class="px-2 py-1 text-xs text-stone-300 hover:text-red-400 shrink-0">✕</button>
+          </div>
+        `;
+      }).join('');
     }
 
     // ==================== 頭像與暱稱輔助與編輯 ====================
@@ -1244,6 +1551,12 @@
 
     function selectCalDay(d) { appState.selectedDay = d; saveState(); renderCalendar(); }
 
+    function deleteCalendarEvent(id) {
+      appState.events = appState.events.filter(e => e.id !== id);
+      saveState();
+      renderCalendar();
+    }
+
     function renderSelectedDayEvents() {
       const d = appState.selectedDay;
       const wd = getWeekdayForDec2026(d);
@@ -1275,10 +1588,17 @@
       listEl.innerHTML = combined.map(e => {
         const badge = e.owner === 'our' ? '💖 共同約會' : (e.owner === 'me' ? `${meName}${e.isClass ? '課表' : '行程'}` : `${ptName}${e.isClass ? '課表' : '行程'}`);
         const bg = e.owner === 'our' ? 'bg-rose-50 border-rose-100' : (e.owner === 'me' ? 'bg-sky-50/70 border-sky-100' : 'bg-amber-50/70 border-amber-100');
+        const deleteBtn = e.isClass
+          ? ''
+          : `<button onclick="deleteCalendarEvent(${e.id})" class="px-2 py-1 rounded-lg text-[11px] font-bold text-stone-400 hover:text-red-500 active:scale-95 transition shrink-0">✕ 刪除</button>`;
+
         return `
-          <div class="p-3 rounded-2xl border ${bg}">
-            <span class="text-[11px] font-bold ${e.owner === 'our' ? 'text-rose-500' : (e.owner === 'me' ? 'text-sky-600' : 'text-amber-600')}">${badge} · ${e.time}</span>
-            <p class="text-xs font-black text-stone-800 mt-0.5">${e.title}</p>
+          <div class="p-3 rounded-2xl border ${bg} flex items-center justify-between gap-2">
+            <div class="min-w-0">
+              <span class="text-[11px] font-bold ${e.owner === 'our' ? 'text-rose-500' : (e.owner === 'me' ? 'text-sky-600' : 'text-amber-600')}">${badge} · ${e.time}</span>
+              <p class="text-xs font-black text-stone-800 mt-0.5">${e.title}</p>
+            </div>
+            ${deleteBtn}
           </div>
         `;
       }).join('');
@@ -1530,6 +1850,8 @@
       updatePerspectiveUI();
       renderHeroMilestone();
       renderTodayTimetableBanner();
+      renderMemos();
+      updateNotifPermissionBanner();
       renderMilestonesPage();
       renderStatusSection();
       renderQaSection();
@@ -1541,6 +1863,9 @@
     }
 
     refreshAllUI();
+    setInterval(checkDueMemos, 10000);
+    checkDueMemos();
+
     if (currentPairCode) {
       startCoupleCloudListener(currentPairCode);
     } else {
