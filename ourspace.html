@@ -1,0 +1,1400 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#FFF8F3" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <title>OurSpace 雙人專屬空間</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+TC:wght@400;500;700&display=swap" rel="stylesheet">
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['"Noto Sans TC"', 'Inter', 'sans-serif'],
+          },
+          colors: {
+            cream: '#FFF9F5',
+            peach: {
+              50: '#FFF5F0',
+              100: '#FFE8DC',
+              200: '#FFD0B8',
+              300: '#FFB088',
+              400: '#FF8B5A',
+              500: '#F96D3A',
+            },
+            roseheart: '#FF5E7E',
+            cocoa: '#4A3731',
+          },
+          boxShadow: {
+            soft: '0 8px 24px -4px rgba(249, 109, 58, 0.12)',
+            card: '0 4px 16px -2px rgba(74, 55, 49, 0.06)',
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    * {
+      -webkit-tap-highlight-color: transparent;
+      box-sizing: border-box;
+    }
+    body {
+      background-color: #F7EFEA;
+      color: #4A3731;
+      font-family: 'Noto Sans TC', 'Inter', sans-serif;
+      margin: 0;
+      padding: 0;
+      overflow-x: hidden;
+    }
+    /* Custom scrollbar hiding for clean mobile look */
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+    /* Coupon ticket notch & tear animation */
+    .ticket-card {
+      position: relative;
+      overflow: hidden;
+      transition: transform 0.25s ease, opacity 0.3s ease;
+    }
+    .ticket-notch-left, .ticket-notch-right {
+      position: absolute;
+      top: 50%;
+      width: 18px;
+      height: 18px;
+      background-color: #FFF9F5;
+      border-radius: 9999px;
+      transform: translateY(-50%);
+      z-index: 10;
+    }
+    .ticket-notch-left { left: -9px; }
+    .ticket-notch-right { right: -9px; }
+    @keyframes tearOff {
+      0% { transform: scale(1) rotate(0deg); opacity: 1; }
+      35% { transform: scale(1.03) rotate(-1.5deg); }
+      70% { transform: translateX(18px) rotate(3deg); opacity: 0.7; }
+      100% { transform: scale(0.98) rotate(0deg); opacity: 1; }
+    }
+    .tearing {
+      animation: tearOff 0.55s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    /* Roulette wheel smooth spin */
+    #wheelCanvas {
+      transition: transform 4s cubic-bezier(0.15, 0.85, 0.22, 1);
+    }
+    @keyframes floatPulse {
+      0%, 100% { transform: translateY(0px); }
+      50% { transform: translateY(-3px); }
+    }
+    .float-heart {
+      animation: floatPulse 2.4s ease-in-out infinite;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex justify-center">
+  <!-- Mobile App Container -->
+  <div class="w-full max-w-md bg-cream min-h-screen relative flex flex-col shadow-2xl overflow-x-hidden">
+    
+    <!-- Top Header Bar -->
+    <header class="sticky top-0 z-30 bg-cream/90 backdrop-blur-md px-5 pt-4 pb-3 border-b border-peach-100 flex items-center justify-between">
+      <div class="flex items-center gap-2.5">
+        <div class="w-9 h-9 rounded-2xl bg-gradient-to-br from-peach-400 to-roseheart flex items-center justify-center text-white shadow-soft">
+          <svg class="w-5 h-5" fill="currentColor" viewBox="0 0 24 24"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></svg>
+        </div>
+        <div>
+          <h1 class="text-base font-bold tracking-tight text-cocoa leading-tight">OurSpace</h1>
+          <p class="text-[11px] text-cocoa/60 font-medium" id="headerSubtitle">雙人專屬浪漫空間</p>
+        </div>
+      </div>
+
+      <!-- Perspective Switch Pill -->
+      <button onclick="togglePerspective()" id="perspectiveBtn" class="flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold transition-all active:scale-95 shadow-sm border border-peach-200 bg-white text-cocoa">
+        <span id="perspectiveDot" class="w-2 h-2 rounded-full bg-sky-500"></span>
+        <span id="perspectiveLabel">視角：我</span>
+        <svg class="w-3.5 h-3.5 text-cocoa/50" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M7 16V4m0 0L3 8m4-4l4 4m6 0v12m0 0l4-4m-4 4l-4-4"/></svg>
+      </button>
+    </header>
+
+    <!-- Main Content Viewport -->
+    <main class="flex-1 px-4 pt-4 pb-28 space-y-5 overflow-y-auto no-scrollbar">
+
+      <!-- ==================== TAB 1: HOME & STATUS SYNC ==================== -->
+      <section id="tab-home" class="space-y-4">
+        
+        <!-- Anniversary & Next Date Countdown Hero Card -->
+        <div class="rounded-3xl bg-gradient-to-br from-peach-400 via-[#FF7A6B] to-roseheart p-5 text-white shadow-soft relative overflow-hidden">
+          <div class="absolute -right-6 -top-6 w-28 h-28 rounded-full bg-white/15 blur-xl"></div>
+          <div class="absolute -left-6 -bottom-8 w-24 h-24 rounded-full bg-amber-200/20 blur-lg"></div>
+          
+          <div class="flex justify-between items-start relative z-10">
+            <div>
+              <span class="inline-flex items-center gap-1 text-xs font-medium bg-white/20 backdrop-blur-sm px-2.5 py-1 rounded-full">
+                <span>✨</span> 我們在一起已經
+              </span>
+              <div class="mt-2 flex items-baseline gap-1.5">
+                <span id="daysTogetherCount" class="text-4xl font-bold tracking-tight">0</span>
+                <span class="text-sm font-medium opacity-90">天</span>
+              </div>
+              <p id="anniversaryStartLabel" class="text-xs opacity-80 mt-1">起始日：2025-05-20</p>
+            </div>
+
+            <div class="bg-white/20 backdrop-blur-md rounded-2xl p-3 text-right max-w-[46%] border border-white/25">
+              <p class="text-[11px] font-medium opacity-90">💖 下次約會倒數</p>
+              <p id="nextDateDays" class="text-xl font-bold mt-0.5">3 天</p>
+              <p id="nextDateTitle" class="text-[11px] truncate opacity-95 mt-0.5">信義區夜景晚餐</p>
+            </div>
+          </div>
+        </div>
+
+        <!-- Couple Live Status Sync Card -->
+        <div class="bg-white rounded-3xl p-4 shadow-card border border-peach-100">
+          <div class="flex items-center justify-between mb-3">
+            <h2 class="text-sm font-bold text-cocoa flex items-center gap-1.5">
+              <span>📡</span> 雙人即時狀態燈號
+            </h2>
+            <span class="text-[11px] text-cocoa/50" id="lastSyncTime">剛剛已同步</span>
+          </div>
+
+          <!-- Dual Avatars & Status Cards -->
+          <div class="grid grid-cols-2 gap-3 relative">
+            <!-- Heart Connector -->
+            <div class="absolute left-1/2 top-9 -translate-x-1/2 -translate-y-1/2 z-10 w-7 h-7 rounded-full bg-peach-50 border border-peach-200 flex items-center justify-center text-roseheart text-xs shadow-sm float-heart">
+              ♥
+            </div>
+
+            <!-- Me Card -->
+            <div id="card-me" class="rounded-2xl p-3 bg-sky-50/70 border border-sky-100 flex flex-col items-center text-center transition-all">
+              <div class="relative">
+                <div class="w-14 h-14 rounded-full bg-gradient-to-tr from-sky-400 to-indigo-400 flex items-center justify-center text-2xl shadow-sm text-white">
+                  🐶
+                </div>
+                <span id="statusEmoji-me" class="absolute -bottom-1 -right-1 w-6 h-6 rounded-full bg-white shadow flex items-center justify-center text-sm">📚</span>
+              </div>
+              <p id="nameDisplay-me" class="text-sm font-bold text-cocoa mt-2">小哲 (我)</p>
+              <span id="statusBadge-me" class="mt-1 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-sky-500 text-white">上課中</span>
+              <p id="moodText-me" class="text-xs text-cocoa/70 mt-2 line-clamp-2 min-h-[2rem]">「今天早八好睏，下課想喝珍奶～」</p>
+            </div>
+
+            <!-- Partner Card -->
+            <div id="card-partner" class="rounded-2xl p-3 bg-rose-50/70 border border-rose-100 flex flex-col items-center text-center transition-all">
+              <div class="relative">
+                <div class="w-14 h-14 rounded-full bg-gradient-to-tr from-rose-400 to-peach-400 flex items-center justify-center text-2xl shadow-sm text-white">
+                  🐱
+                </div>
+                <span id="statusEmoji-partner" class="absolute -bottom-1 -right-1 w-6 h-6 rounded-full bg-white shadow flex items-center justify-center text-sm">💕</span>
+              </div>
+              <p id="nameDisplay-partner" class="text-sm font-bold text-cocoa mt-2">小晴 (寶貝)</p>
+              <span id="statusBadge-partner" class="mt-1 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-roseheart text-white">想你了</span>
+              <p id="moodText-partner" class="text-xs text-cocoa/70 mt-2 line-clamp-2 min-h-[2rem]">「剛整理完筆記，週末快來找我玩！」</p>
+            </div>
+          </div>
+
+          <!-- Quick Status Switcher for Active Perspective -->
+          <div class="mt-4 pt-3 border-t border-peach-100">
+            <p class="text-xs font-semibold text-cocoa/75 mb-2" id="quickStatusPrompt">一鍵切換「我」的狀態：</p>
+            <div class="flex flex-wrap gap-1.5" id="statusChipContainer">
+              <!-- Populated by JS -->
+            </div>
+            <div class="mt-2.5 flex gap-2">
+              <input type="text" id="moodInput" maxlength="40" placeholder="更新今日心情小語..." class="flex-1 bg-peach-50/70 border border-peach-200 rounded-xl px-3 py-2 text-xs text-cocoa placeholder-cocoa/40 focus:outline-none focus:border-peach-400" />
+              <button onclick="updateMoodNote()" class="px-3.5 py-2 rounded-xl bg-peach-400 hover:bg-peach-500 text-white text-xs font-semibold active:scale-95 transition">發送</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Daily Q&A (Mutual Unlock) -->
+        <div class="bg-white rounded-3xl p-4 shadow-card border border-peach-100">
+          <div class="flex items-center justify-between mb-2">
+            <span class="inline-flex items-center gap-1 text-xs font-bold text-peach-500 bg-peach-50 px-2.5 py-1 rounded-full">
+              <span>💌</span> 每日一問・默契解鎖
+            </span>
+            <button onclick="nextQuestion()" class="text-xs text-cocoa/60 hover:text-peach-500 font-medium flex items-center gap-1 py-1 px-2 rounded-lg active:bg-peach-50">
+              <span>換一題</span>
+              <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/></svg>
+            </button>
+          </div>
+
+          <h3 id="dailyQuestionText" class="text-sm font-bold text-cocoa leading-relaxed my-2">
+            如果這週末可以瞬間移動到任何地方約會，你最想去哪裡？
+          </h3>
+
+          <!-- Answer Input Box -->
+          <div class="space-y-2.5 mt-3">
+            <div class="flex gap-2">
+              <input type="text" id="qaInput" placeholder="寫下你的回答，雙方都填完就能解鎖..." class="flex-1 bg-cream border border-peach-200 rounded-xl px-3 py-2.5 text-xs text-cocoa focus:outline-none focus:border-roseheart" />
+              <button onclick="submitDailyAnswer()" class="px-4 py-2.5 rounded-xl bg-gradient-to-r from-peach-400 to-roseheart text-white text-xs font-bold shadow-sm active:scale-95 transition">送出</button>
+            </div>
+
+            <!-- Dual Answers Display -->
+            <div class="grid grid-cols-1 gap-2 pt-1" id="qaAnswersContainer">
+              <!-- Populated by JS -->
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== TAB 2: SHARED CALENDAR ==================== -->
+      <section id="tab-calendar" class="hidden space-y-4">
+        
+        <!-- Smart Mutual Free-Time Banner -->
+        <div class="rounded-2xl bg-gradient-to-r from-amber-50 to-peach-50 border border-peach-200 p-3.5 flex items-start gap-3 shadow-sm">
+          <div class="w-9 h-9 rounded-xl bg-amber-400/20 text-amber-600 flex items-center justify-center text-lg shrink-0">
+            💡
+          </div>
+          <div class="flex-1 min-w-0">
+            <p class="text-xs font-bold text-cocoa">共同空檔智能偵測</p>
+            <p id="freeTimeSuggestion" class="text-xs text-cocoa/80 mt-0.5 leading-relaxed">
+              正在分析兩人的行程空檔...
+            </p>
+          </div>
+        </div>
+
+        <!-- Calendar Card -->
+        <div class="bg-white rounded-3xl p-4 shadow-card border border-peach-100">
+          <!-- Month Header -->
+          <div class="flex items-center justify-between mb-3">
+            <button onclick="changeMonth(-1)" class="w-9 h-9 rounded-xl bg-peach-50 text-cocoa flex items-center justify-center active:scale-90">
+              ‹
+            </button>
+            <div class="text-center">
+              <h2 id="calendarMonthTitle" class="text-base font-bold text-cocoa">2026年 12月</h2>
+              <div class="flex items-center justify-center gap-3 mt-1 text-[10px] text-cocoa/70">
+                <span class="flex items-center gap-1"><i class="w-2 h-2 rounded-full bg-sky-400 inline-block"></i>我的</span>
+                <span class="flex items-center gap-1"><i class="w-2 h-2 rounded-full bg-orange-400 inline-block"></i>對方</span>
+                <span class="flex items-center gap-1"><i class="w-2 h-2 rounded-full bg-roseheart inline-block"></i>共同約會</span>
+              </div>
+            </div>
+            <button onclick="changeMonth(1)" class="w-9 h-9 rounded-xl bg-peach-50 text-cocoa flex items-center justify-center active:scale-90">
+              ›
+            </button>
+          </div>
+
+          <!-- Weekdays Header -->
+          <div class="grid grid-cols-7 text-center text-[11px] font-semibold text-cocoa/50 mb-1.5">
+            <span>日</span><span>一</span><span>二</span><span>三</span><span>四</span><span>五</span><span>六</span>
+          </div>
+
+          <!-- Calendar Days Grid -->
+          <div id="calendarGrid" class="grid grid-cols-7 gap-1">
+            <!-- Populated by JS -->
+          </div>
+        </div>
+
+        <!-- Selected Date Events List -->
+        <div class="bg-white rounded-3xl p-4 shadow-card border border-peach-100">
+          <div class="flex items-center justify-between mb-3">
+            <div>
+              <h3 id="selectedDateHeading" class="text-sm font-bold text-cocoa">12月3日 行程</h3>
+              <p id="selectedDateFreeSub" class="text-[11px] text-emerald-600 font-medium mt-0.5">全日共同空檔</p>
+            </div>
+            <button onclick="openEventModal()" class="px-3.5 py-2 rounded-xl bg-gradient-to-r from-peach-400 to-roseheart text-white text-xs font-bold shadow-soft flex items-center gap-1 active:scale-95 transition">
+              <span>＋</span> 新增行程
+            </button>
+          </div>
+
+          <div id="dayEventsList" class="space-y-2.5">
+            <!-- Populated by JS -->
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== TAB 3: COUPONS & ROULETTE ==================== -->
+      <section id="tab-fun" class="hidden space-y-4">
+        
+        <!-- Sub-Header: Couple Coupons -->
+        <div class="bg-white rounded-3xl p-4 shadow-card border border-peach-100">
+          <div class="flex items-center justify-between mb-3">
+            <div>
+              <h2 class="text-sm font-bold text-cocoa flex items-center gap-1.5">
+                <span>🎟️</span> 情侶專屬兌換券卡包
+              </h2>
+              <p class="text-[11px] text-cocoa/60 mt-0.5">點擊票券即可核銷，享受甜蜜特權</p>
+            </div>
+            <button onclick="openCouponModal()" class="px-3 py-1.5 rounded-xl bg-peach-100 hover:bg-peach-200 text-cocoa text-xs font-bold active:scale-95 transition">
+              ＋ 製作票券
+            </button>
+          </div>
+
+          <!-- Coupons List -->
+          <div id="couponsList" class="space-y-3">
+            <!-- Populated by JS -->
+          </div>
+        </div>
+
+        <!-- Date / Food Roulette Wheel -->
+        <div class="bg-white rounded-3xl p-4 shadow-card border border-peach-100">
+          <div class="flex items-center justify-between mb-2">
+            <div>
+              <h2 class="text-sm font-bold text-cocoa flex items-center gap-1.5">
+                <span>🎡</span> 今天吃什麼／去哪裡轉盤
+              </h2>
+              <p class="text-[11px] text-cocoa/60 mt-0.5">選擇困難症救星，抽中可直接排進約會</p>
+            </div>
+          </div>
+
+          <!-- Wheel Container -->
+          <div class="relative flex flex-col items-center my-4">
+            <!-- Pointer -->
+            <div class="w-0 h-0 border-l-[12px] border-l-transparent border-r-[12px] border-r-transparent border-t-[20px] border-t-roseheart z-20 -mb-2 drop-shadow"></div>
+            
+            <div class="relative w-60 h-60 rounded-full p-2 bg-gradient-to-tr from-peach-200 to-rose-200 shadow-soft flex items-center justify-center">
+              <canvas id="wheelCanvas" width="240" height="240" class="rounded-full"></canvas>
+              <button onclick="spinWheel()" id="spinBtn" class="absolute w-14 h-14 rounded-full bg-white border-4 border-peach-400 text-cocoa font-bold text-xs shadow-lg flex items-center justify-center active:scale-90 transition z-10">
+                GO!
+              </button>
+            </div>
+          </div>
+
+          <!-- Wheel Result Banner -->
+          <div id="wheelResultBox" class="hidden rounded-2xl bg-peach-50 border border-peach-200 p-3 mb-3 flex items-center justify-between">
+            <div>
+              <p class="text-[11px] text-cocoa/60">🎉 命運的決定是：</p>
+              <p id="wheelResultText" class="text-sm font-bold text-roseheart mt-0.5">日式燒肉吃到飽</p>
+            </div>
+            <button onclick="addWheelResultToCalendar()" class="px-3 py-2 rounded-xl bg-roseheart text-white text-xs font-bold shadow-sm active:scale-95 transition">
+              加入約會日程
+            </button>
+          </div>
+
+          <!-- Editable Options Chips -->
+          <div class="pt-2 border-t border-peach-100">
+            <div class="flex gap-2 mb-2.5">
+              <input type="text" id="newWheelOptionInput" maxlength="16" placeholder="新增餐廳或約會點子..." class="flex-1 bg-cream border border-peach-200 rounded-xl px-3 py-2 text-xs text-cocoa focus:outline-none focus:border-peach-400" />
+              <button onclick="addWheelOption()" class="px-3.5 py-2 rounded-xl bg-peach-400 text-white text-xs font-bold active:scale-95">加入</button>
+            </div>
+            <div id="wheelOptionsChips" class="flex flex-wrap gap-1.5">
+              <!-- Populated by JS -->
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== TAB 4: SETTINGS & PAIRING ==================== -->
+      <section id="tab-settings" class="hidden space-y-4">
+        
+        <!-- Pairing Room Code Card -->
+        <div class="bg-gradient-to-br from-peach-100 to-rose-100/80 rounded-3xl p-4 border border-peach-200 shadow-card">
+          <div class="flex items-center justify-between">
+            <div>
+              <span class="text-[11px] font-bold text-roseheart bg-white/80 px-2.5 py-0.5 rounded-full">已連線雙人空間</span>
+              <h2 class="text-base font-bold text-cocoa mt-1.5">專屬配對碼：LOVE-5209</h2>
+              <p class="text-xs text-cocoa/70 mt-0.5">資料已自動儲存於本機，支援即時模擬雙方互動</p>
+            </div>
+            <button onclick="copyRoomCode()" class="px-3 py-2 rounded-xl bg-white text-cocoa text-xs font-bold shadow-sm active:scale-95">
+              複製代碼
+            </button>
+          </div>
+        </div>
+
+        <!-- Perspective Simulator Card -->
+        <div class="bg-white rounded-3xl p-4 shadow-card border border-peach-100">
+          <h3 class="text-sm font-bold text-cocoa mb-1">🔄 雙向互動視角模擬器</h3>
+          <p class="text-xs text-cocoa/65 mb-3">切換目前操作身分，即可測試「對方傳送狀態、回答每日一問、贈送兌換券」的即時同步效果！</p>
+          <div class="grid grid-cols-2 gap-2.5">
+            <button onclick="setPerspective('me')" id="simBtnMe" class="p-3 rounded-2xl border-2 border-sky-400 bg-sky-50 text-left transition">
+              <div class="text-lg">🐶</div>
+              <div class="text-xs font-bold text-cocoa mt-1" id="simLabelMe">操作「我」的手機</div>
+              <div class="text-[10px] text-cocoa/60">藍色標籤・主視角</div>
+            </button>
+            <button onclick="setPerspective('partner')" id="simBtnPartner" class="p-3 rounded-2xl border border-peach-200 bg-white text-left transition">
+              <div class="text-lg">🐱</div>
+              <div class="text-xs font-bold text-cocoa mt-1" id="simLabelPartner">模擬「對方」手機</div>
+              <div class="text-[10px] text-cocoa/60">珊瑚粉標籤・同步測試</div>
+            </button>
+          </div>
+        </div>
+
+        <!-- Couple Profile Form -->
+        <div class="bg-white rounded-3xl p-4 shadow-card border border-peach-100 space-y-3">
+          <h3 class="text-sm font-bold text-cocoa">⚙️ 雙人檔案與紀念日設定</h3>
+          
+          <div>
+            <label class="block text-xs font-semibold text-cocoa/75 mb-1">我的暱稱</label>
+            <input type="text" id="settingMyName" class="w-full bg-cream border border-peach-200 rounded-xl px-3 py-2.5 text-xs text-cocoa focus:outline-none focus:border-peach-400" />
+          </div>
+
+          <div>
+            <label class="block text-xs font-semibold text-cocoa/75 mb-1">對方的暱稱</label>
+            <input type="text" id="settingPartnerName" class="w-full bg-cream border border-peach-200 rounded-xl px-3 py-2.5 text-xs text-cocoa focus:outline-none focus:border-peach-400" />
+          </div>
+
+          <div>
+            <label class="block text-xs font-semibold text-cocoa/75 mb-1">交往紀念日（起始日）</label>
+            <input type="date" id="settingAnniversary" class="w-full bg-cream border border-peach-200 rounded-xl px-3 py-2.5 text-xs text-cocoa focus:outline-none focus:border-peach-400" />
+          </div>
+
+          <button onclick="saveSettings()" class="w-full py-3 rounded-xl bg-gradient-to-r from-peach-400 to-roseheart text-white text-xs font-bold shadow-soft active:scale-98 transition">
+            儲存設定
+          </button>
+        </div>
+
+        <!-- Reset Demo Data -->
+        <div class="bg-white rounded-3xl p-4 shadow-card border border-peach-100 flex items-center justify-between">
+          <div>
+            <h4 class="text-xs font-bold text-cocoa">重置預設浪漫範例資料</h4>
+            <p class="text-[11px] text-cocoa/60 mt-0.5">恢復初始行程、票券與每日問答狀態</p>
+          </div>
+          <button onclick="confirmResetData()" class="px-3.5 py-2 rounded-xl bg-rose-50 text-roseheart border border-rose-200 text-xs font-bold active:scale-95">
+            重置資料
+          </button>
+        </div>
+      </section>
+
+    </main>
+
+    <!-- Bottom Fixed Navigation Bar -->
+    <nav class="fixed bottom-0 w-full max-w-md bg-white/95 backdrop-blur-md border-t border-peach-100 px-2 py-2 flex justify-around items-center z-40 shadow-[0_-4px_20px_rgba(74,55,49,0.05)]">
+      <button onclick="switchTab('home')" id="nav-home" class="nav-btn flex flex-col items-center justify-center py-1 px-3 rounded-2xl text-roseheart bg-peach-50 transition">
+        <span class="text-lg leading-none">🏠</span>
+        <span class="text-[10px] font-bold mt-1">首頁同步</span>
+      </button>
+      <button onclick="switchTab('calendar')" id="nav-calendar" class="nav-btn flex flex-col items-center justify-center py-1 px-3 rounded-2xl text-cocoa/55 transition">
+        <span class="text-lg leading-none">📅</span>
+        <span class="text-[10px] font-bold mt-1">共同行事曆</span>
+      </button>
+      <button onclick="switchTab('fun')" id="nav-fun" class="nav-btn flex flex-col items-center justify-center py-1 px-3 rounded-2xl text-cocoa/55 transition">
+        <span class="text-lg leading-none">🎟️</span>
+        <span class="text-[10px] font-bold mt-1">兌換＆轉盤</span>
+      </button>
+      <button onclick="switchTab('settings')" id="nav-settings" class="nav-btn flex flex-col items-center justify-center py-1 px-3 rounded-2xl text-cocoa/55 transition">
+        <span class="text-lg leading-none">💑</span>
+        <span class="text-[10px] font-bold mt-1">雙人設定</span>
+      </button>
+    </nav>
+
+    <!-- ==================== MODAL: ADD CALENDAR EVENT ==================== -->
+    <div id="eventModal" class="hidden fixed inset-0 z-50 bg-cocoa/40 backdrop-blur-xs flex items-end sm:items-center justify-center p-4">
+      <div class="bg-white w-full max-w-md rounded-3xl p-5 space-y-3.5 shadow-2xl animate-[fadeIn_0.2s_ease]">
+        <div class="flex items-center justify-between">
+          <h3 class="text-base font-bold text-cocoa">📅 新增雙人行事曆</h3>
+          <button onclick="closeEventModal()" class="w-8 h-8 rounded-full bg-peach-50 text-cocoa flex items-center justify-center">✕</button>
+        </div>
+
+        <div>
+          <label class="block text-xs font-semibold text-cocoa/75 mb-1">行程類型</label>
+          <div class="grid grid-cols-3 gap-2">
+            <button type="button" onclick="selectEventType('couple')" id="typeBtn-couple" class="py-2 rounded-xl text-xs font-bold border-2 border-roseheart bg-rose-50 text-roseheart">💖 共同約會</button>
+            <button type="button" onclick="selectEventType('me')" id="typeBtn-me" class="py-2 rounded-xl text-xs font-bold border border-peach-200 text-cocoa/70">🔵 我的行程</button>
+            <button type="button" onclick="selectEventType('partner')" id="typeBtn-partner" class="py-2 rounded-xl text-xs font-bold border border-peach-200 text-cocoa/70">🟠 對方行程</button>
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-xs font-semibold text-cocoa/75 mb-1">行程標題</label>
+          <input type="text" id="evTitle" placeholder="例如：看電影、系隊練球、週年晚餐" class="w-full bg-cream border border-peach-200 rounded-xl px-3 py-2.5 text-xs text-cocoa focus:outline-none focus:border-peach-400" />
+        </div>
+
+        <div class="grid grid-cols-2 gap-2.5">
+          <div>
+            <label class="block text-xs font-semibold text-cocoa/75 mb-1">日期</label>
+            <input type="date" id="evDate" class="w-full bg-cream border border-peach-200 rounded-xl px-3 py-2.5 text-xs text-cocoa focus:outline-none focus:border-peach-400" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-cocoa/75 mb-1">時段</label>
+            <input type="text" id="evTime" value="18:30 - 21:00" placeholder="例如 14:00 - 16:00" class="w-full bg-cream border border-peach-200 rounded-xl px-3 py-2.5 text-xs text-cocoa focus:outline-none focus:border-peach-400" />
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-xs font-semibold text-cocoa/75 mb-1">地點與備註</label>
+          <input type="text" id="evLocation" placeholder="地點或貼心小提醒..." class="w-full bg-cream border border-peach-200 rounded-xl px-3 py-2.5 text-xs text-cocoa focus:outline-none focus:border-peach-400" />
+        </div>
+
+        <button onclick="saveCalendarEvent()" class="w-full py-3 rounded-xl bg-gradient-to-r from-peach-400 to-roseheart text-white text-xs font-bold shadow-soft active:scale-98">
+          確認新增並同步
+        </button>
+      </div>
+    </div>
+
+    <!-- ==================== MODAL: CREATE COUPON ==================== -->
+    <div id="couponModal" class="hidden fixed inset-0 z-50 bg-cocoa/40 backdrop-blur-xs flex items-end sm:items-center justify-center p-4">
+      <div class="bg-white w-full max-w-md rounded-3xl p-5 space-y-3.5 shadow-2xl">
+        <div class="flex items-center justify-between">
+          <h3 class="text-base font-bold text-cocoa">🎟️ 製作專屬情侶兌換券</h3>
+          <button onclick="closeCouponModal()" class="w-8 h-8 rounded-full bg-peach-50 text-cocoa flex items-center justify-center">✕</button>
+        </div>
+
+        <div>
+          <label class="block text-xs font-semibold text-cocoa/75 mb-1">票券名稱</label>
+          <input type="text" id="cpTitle" placeholder="例如：手搖飲全糖加料券、載我回家券" class="w-full bg-cream border border-peach-200 rounded-xl px-3 py-2.5 text-xs text-cocoa focus:outline-none focus:border-peach-400" />
+        </div>
+
+        <div>
+          <label class="block text-xs font-semibold text-cocoa/75 mb-1">使用說明</label>
+          <input type="text" id="cpDesc" placeholder="例如：憑券可隨時召喚外送，不得拒絕！" class="w-full bg-cream border border-peach-200 rounded-xl px-3 py-2.5 text-xs text-cocoa focus:outline-none focus:border-peach-400" />
+        </div>
+
+        <div>
+          <label class="block text-xs font-semibold text-cocoa/75 mb-1">選擇可愛圖示</label>
+          <div class="flex gap-2" id="cpEmojiPicker">
+            <button type="button" onclick="selectCouponEmoji('💆‍♂️')" class="cp-emoji-btn w-10 h-10 rounded-xl bg-peach-100 border-2 border-peach-400 text-lg">💆‍♂️</button>
+            <button type="button" onclick="selectCouponEmoji('🧋')" class="cp-emoji-btn w-10 h-10 rounded-xl bg-cream border border-peach-200 text-lg">🧋</button>
+            <button type="button" onclick="selectCouponEmoji('🍜')" class="cp-emoji-btn w-10 h-10 rounded-xl bg-cream border border-peach-200 text-lg">🍜</button>
+            <button type="button" onclick="selectCouponEmoji('🎬')" class="cp-emoji-btn w-10 h-10 rounded-xl bg-cream border border-peach-200 text-lg">🎬</button>
+            <button type="button" onclick="selectCouponEmoji('💝')" class="cp-emoji-btn w-10 h-10 rounded-xl bg-cream border border-peach-200 text-lg">💝</button>
+          </div>
+        </div>
+
+        <button onclick="createNewCoupon()" class="w-full py-3 rounded-xl bg-gradient-to-r from-peach-400 to-roseheart text-white text-xs font-bold shadow-soft active:scale-98">
+          放入雙人卡包
+        </button>
+      </div>
+    </div>
+
+    <!-- Custom Toast Notification -->
+    <div id="toast" class="fixed top-16 left-1/2 -translate-x-1/2 z-50 bg-cocoa/90 text-white text-xs font-medium px-4 py-2.5 rounded-full shadow-lg opacity-0 pointer-events-none transition-opacity duration-300 whitespace-nowrap">
+      提示訊息
+    </div>
+
+  </div>
+
+  <script>
+    // ==================== STATE & STORAGE MANAGEMENT ====================
+    const STORAGE_KEY = 'ourspace_couple_app_v1';
+
+    const STATUS_OPTIONS = [
+      { emoji: '📚', label: '上課中' },
+      { emoji: '🏐', label: '練球中' },
+      { emoji: '💕', label: '想你了' },
+      { emoji: '🫠', label: '累爆想躺平' },
+      { emoji: '🍔', label: '肚子餓' },
+      { emoji: '🤫', label: '在忙先別吵' }
+    ];
+
+    const QUESTIONS_BANK = [
+      "如果這週末可以瞬間移動到任何地方約會，你最想去哪裡？",
+      "最近對方做過哪一件小事，讓你覺得心裡暖暖的？",
+      "今晚如果只能點一種宵夜一起吃，你會選什麼？",
+      "下一次去旅行，你最想一起完成什麼清單？",
+      "用三個形容詞形容今天的對方！"
+    ];
+
+    function formatDateStr(dateObj) {
+      const y = dateObj.getFullYear();
+      const m = String(dateObj.getMonth() + 1).padStart(2, '0');
+      const d = String(dateObj.getDate()).padStart(2, '0');
+      return `${y}-${m}-${d}`;
+    }
+
+    function addDays(baseDate, days) {
+      const d = new Date(baseDate);
+      d.setDate(d.getDate() + days);
+      return d;
+    }
+
+    function getDefaultState() {
+      const today = new Date();
+      const todayStr = formatDateStr(today);
+      const tomorrowStr = formatDateStr(addDays(today, 1));
+      const weekendStr = formatDateStr(addDays(today, 3));
+
+      return {
+        perspective: 'me', // 'me' or 'partner'
+        profile: {
+          myName: '小哲',
+          partnerName: '小晴',
+          anniversaryDate: '2025-05-20'
+        },
+        status: {
+          me: { emoji: '📚', label: '上課中', mood: '今天早八好睏，下課想喝珍奶～' },
+          partner: { emoji: '💕', label: '想你了', mood: '剛整理完筆記，週末快來找我玩！' }
+        },
+        qa: {
+          questionIndex: 0,
+          answers: {
+            0: { me: '', partner: '想去淡水看夕陽順便吃阿給！' }
+          }
+        },
+        events: [
+          {
+            id: 'ev-1',
+            date: todayStr,
+            time: '13:10 - 15:00',
+            type: 'me',
+            title: '護理專業英文課',
+            location: '親仁樓 B210'
+          },
+          {
+            id: 'ev-2',
+            date: todayStr,
+            time: '15:30 - 17:30',
+            type: 'partner',
+            title: '系隊排球練習',
+            location: '體育館 2F'
+          },
+          {
+            id: 'ev-3',
+            date: tomorrowStr,
+            time: '19:00 - 21:30',
+            type: 'couple',
+            title: '士林夜市美食散步約會',
+            location: '劍潭捷運站 1 號出口'
+          },
+          {
+            id: 'ev-4',
+            date: weekendStr,
+            time: '18:00 - 21:00',
+            type: 'couple',
+            title: '信義區夜景晚餐',
+            location: '微風南山'
+          }
+        ],
+        coupons: [
+          {
+            id: 'cp-1',
+            emoji: '💆‍♂️',
+            title: '肩頸按摩 15 分鐘券',
+            desc: '練球或上課累了隨時兌換，力道保證滿意！',
+            from: '小哲',
+            usedAt: null
+          },
+          {
+            id: 'cp-2',
+            emoji: '🍽️',
+            title: '免洗碗金牌一次',
+            desc: '吃完大餐不想動？出示此券直接交給對方處理！',
+            from: '小晴',
+            usedAt: null
+          },
+          {
+            id: 'cp-3',
+            emoji: '🧋',
+            title: '深夜宵夜外送召喚券',
+            desc: '不管幾點肚子餓，使命必達送到你面前。',
+            from: '小哲',
+            usedAt: null
+          },
+          {
+            id: 'cp-4',
+            emoji: '🧸',
+            title: '無條件和好抱抱券',
+            desc: '吵架生氣時出示，立刻擁抱 30 秒並清空不開心。',
+            from: '小晴',
+            usedAt: '2026-11-28 22:15'
+          }
+        ],
+        wheelOptions: [
+          '日式燒肉吃到飽',
+          '暖呼呼麻辣火鍋',
+          '夜景咖啡廳看星星',
+          '逛夜市吃遍小吃',
+          '看最新院線電影',
+          '居家煮泡麵追劇'
+        ]
+      };
+    }
+
+    let appState = loadState();
+    let currentViewYear = new Date().getFullYear();
+    let currentViewMonth = new Date().getMonth();
+    let selectedDateStr = formatDateStr(new Date());
+    let selectedModalEventType = 'couple';
+    let selectedCouponEmoji = '💆‍♂️';
+    let currentWheelRotation = 0;
+    let lastSpunResult = '';
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          return JSON.parse(raw);
+        }
+      } catch (e) {
+        console.error('Failed to load state:', e);
+      }
+      return getDefaultState();
+    }
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
+      } catch (e) {
+        console.error('Failed to save state:', e);
+      }
+    }
+
+    function showToast(msg) {
+      const toast = document.getElementById('toast');
+      toast.textContent = msg;
+      toast.classList.remove('opacity-0');
+      toast.classList.add('opacity-100');
+      setTimeout(() => {
+        toast.classList.remove('opacity-100');
+        toast.classList.add('opacity-0');
+      }, 2200);
+    }
+
+    // ==================== NAVIGATION & PERSPECTIVE ====================
+    function switchTab(tabName) {
+      ['home', 'calendar', 'fun', 'settings'].forEach(t => {
+        document.getElementById(`tab-${t}`).classList.add('hidden');
+        const navBtn = document.getElementById(`nav-${t}`);
+        navBtn.classList.remove('text-roseheart', 'bg-peach-50');
+        navBtn.classList.add('text-cocoa/55');
+      });
+
+      document.getElementById(`tab-${tabName}`).classList.remove('hidden');
+      const activeNav = document.getElementById(`nav-${tabName}`);
+      activeNav.classList.remove('text-cocoa/55');
+      activeNav.classList.add('text-roseheart', 'bg-peach-50');
+
+      if (tabName === 'calendar') {
+        renderCalendar();
+      } else if (tabName === 'fun') {
+        drawWheel();
+      }
+    }
+
+    function togglePerspective() {
+      appState.perspective = appState.perspective === 'me' ? 'partner' : 'me';
+      saveState();
+      renderAll();
+      const who = appState.perspective === 'me' ? appState.profile.myName : appState.profile.partnerName;
+      showToast(`已切換為「${who}」的視角 ✨`);
+    }
+
+    function setPerspective(role) {
+      appState.perspective = role;
+      saveState();
+      renderAll();
+      const who = role === 'me' ? appState.profile.myName : appState.profile.partnerName;
+      showToast(`已切換為「${who}」的手機視角`);
+    }
+
+    // ==================== TAB 1: HOME, STATUS & DAILY Q&A ====================
+    function renderHome() {
+      // 1. Anniversary calculation
+      const start = new Date(appState.profile.anniversaryDate + 'T00:00:00');
+      const now = new Date();
+      const todayMid = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+      const diffDays = Math.max(1, Math.floor((todayMid - start) / (1000 * 60 * 60 * 24)) + 1);
+      document.getElementById('daysTogetherCount').textContent = diffDays;
+      document.getElementById('anniversaryStartLabel').textContent = `起始日：${appState.profile.anniversaryDate}`;
+
+      // 2. Next Couple Date Countdown
+      const todayStr = formatDateStr(todayMid);
+      const upcomingDates = appState.events
+        .filter(ev => ev.type === 'couple' && ev.date >= todayStr)
+        .sort((a, b) => a.date.localeCompare(b.date));
+
+      if (upcomingDates.length > 0) {
+        const nextEv = upcomingDates[0];
+        const target = new Date(nextEv.date + 'T00:00:00');
+        const dLeft = Math.round((target - todayMid) / (1000 * 60 * 60 * 24));
+        document.getElementById('nextDateDays').textContent = dLeft === 0 ? '就是今天!' : `${dLeft} 天`;
+        document.getElementById('nextDateTitle').textContent = nextEv.title;
+      } else {
+        document.getElementById('nextDateDays').textContent = '待安排';
+        document.getElementById('nextDateTitle').textContent = '快去行事曆新增約會吧';
+      }
+
+      // 3. Dual Status Cards
+      const me = appState.status.me;
+      const partner = appState.status.partner;
+
+      document.getElementById('nameDisplay-me').textContent = `${appState.profile.myName} (我)`;
+      document.getElementById('statusEmoji-me').textContent = me.emoji;
+      document.getElementById('statusBadge-me').textContent = me.label;
+      document.getElementById('moodText-me').textContent = `「${me.mood}」`;
+
+      document.getElementById('nameDisplay-partner').textContent = `${appState.profile.partnerName} (寶貝)`;
+      document.getElementById('statusEmoji-partner').textContent = partner.emoji;
+      document.getElementById('statusBadge-partner').textContent = partner.label;
+      document.getElementById('moodText-partner').textContent = `「${partner.mood}」`;
+
+      // Highlight active perspective card
+      const activeRole = appState.perspective;
+      document.getElementById('card-me').classList.toggle('ring-2', activeRole === 'me');
+      document.getElementById('card-me').classList.toggle('ring-sky-400', activeRole === 'me');
+      document.getElementById('card-partner').classList.toggle('ring-2', activeRole === 'partner');
+      document.getElementById('card-partner').classList.toggle('ring-roseheart', activeRole === 'partner');
+
+      const activeName = activeRole === 'me' ? appState.profile.myName : appState.profile.partnerName;
+      document.getElementById('quickStatusPrompt').textContent = `一鍵切換「${activeName}」的狀態：`;
+
+      // Status chips
+      const chipContainer = document.getElementById('statusChipContainer');
+      const currentStatusLabel = appState.status[activeRole].label;
+      chipContainer.innerHTML = STATUS_OPTIONS.map(opt => {
+        const isSelected = opt.label === currentStatusLabel;
+        return `
+          <button onclick="selectStatus('${opt.emoji}', '${opt.label}')"
+            class="px-2.5 py-1.5 rounded-xl text-xs font-medium flex items-center gap-1 transition active:scale-95 ${
+              isSelected
+                ? 'bg-cocoa text-white shadow-xs'
+                : 'bg-peach-50 text-cocoa/80 border border-peach-200/70'
+            }">
+            <span>${opt.emoji}</span>
+            <span>${opt.label}</span>
+          </button>
+        `;
+      }).join('');
+
+      // 4. Daily Q&A
+      const qIdx = appState.qa.questionIndex % QUESTIONS_BANK.length;
+      document.getElementById('dailyQuestionText').textContent = QUESTIONS_BANK[qIdx];
+
+      const ansObj = appState.qa.answers[qIdx] || { me: '', partner: '' };
+      const myAns = ansObj.me?.trim();
+      const partnerAns = ansObj.partner?.trim();
+      const bothAnswered = Boolean(myAns && partnerAns);
+
+      const qaContainer = document.getElementById('qaAnswersContainer');
+      qaContainer.innerHTML = `
+        <div class="p-3 rounded-2xl bg-sky-50/70 border border-sky-100 flex items-start justify-between gap-2">
+          <div>
+            <span class="text-[11px] font-bold text-sky-600">🐶 ${appState.profile.myName} 的回答</span>
+            <p class="text-xs text-cocoa mt-0.5">${
+              myAns
+                ? (activeRole === 'me' || bothAnswered ? myAns : '🔒 已作答（等你填完即可解鎖查看）')
+                : '尚未填寫回答...'
+            }</p>
+          </div>
+          ${myAns ? '<span class="text-xs">✅</span>' : ''}
+        </div>
+        <div class="p-3 rounded-2xl bg-rose-50/70 border border-rose-100 flex items-start justify-between gap-2">
+          <div>
+            <span class="text-[11px] font-bold text-roseheart">🐱 ${appState.profile.partnerName} 的回答</span>
+            <p class="text-xs text-cocoa mt-0.5">${
+              partnerAns
+                ? (activeRole === 'partner' || bothAnswered ? partnerAns : '🔒 已作答（等你填完即可解鎖查看）')
+                : '尚未填寫回答...'
+            }</p>
+          </div>
+          ${partnerAns ? '<span class="text-xs">✅</span>' : ''}
+        </div>
+      `;
+    }
+
+    function selectStatus(emoji, label) {
+      const role = appState.perspective;
+      appState.status[role].emoji = emoji;
+      appState.status[role].label = label;
+      saveState();
+      document.getElementById('lastSyncTime').textContent = '剛剛已同步';
+      renderHome();
+      showToast(`狀態已更新為「${emoji} ${label}」`);
+    }
+
+    function updateMoodNote() {
+      const input = document.getElementById('moodInput');
+      const val = input.value.trim();
+      if (!val) return;
+      const role = appState.perspective;
+      appState.status[role].mood = val;
+      input.value = '';
+      saveState();
+      document.getElementById('lastSyncTime').textContent = '剛剛已同步';
+      renderHome();
+      showToast('心情小語已同步給對方 💌');
+    }
+
+    function submitDailyAnswer() {
+      const input = document.getElementById('qaInput');
+      const val = input.value.trim();
+      if (!val) return;
+      const qIdx = appState.qa.questionIndex % QUESTIONS_BANK.length;
+      if (!appState.qa.answers[qIdx]) {
+        appState.qa.answers[qIdx] = { me: '', partner: '' };
+      }
+      appState.qa.answers[qIdx][appState.perspective] = val;
+      input.value = '';
+      saveState();
+      renderHome();
+      showToast('回答已送出！雙方都填寫後自動解鎖 🔓');
+    }
+
+    function nextQuestion() {
+      appState.qa.questionIndex = (appState.qa.questionIndex + 1) % QUESTIONS_BANK.length;
+      saveState();
+      renderHome();
+    }
+
+    // ==================== TAB 2: SHARED CALENDAR ====================
+    function changeMonth(delta) {
+      currentViewMonth += delta;
+      if (currentViewMonth > 11) {
+        currentViewMonth = 0;
+        currentViewYear++;
+      } else if (currentViewMonth < 0) {
+        currentViewMonth = 11;
+        currentViewYear--;
+      }
+      renderCalendar();
+    }
+
+    function detectFreeTimeForDate(dateStr) {
+      const dayEvents = appState.events.filter(e => e.date === dateStr);
+      if (dayEvents.length === 0) {
+        return '全天兩人都沒有排定行程，超級適合安排一整天約會！✨';
+      }
+      const hasEveningBusy = dayEvents.some(e => {
+        const startHour = parseInt((e.time || '').split(':')[0], 10);
+        return !isNaN(startHour) && startHour >= 18;
+      });
+      if (!hasEveningBusy) {
+        return '18:00 之後兩人都沒事，晚上可以一起吃頓好料！🍽️';
+      }
+      return `當日共有 ${dayEvents.length} 項行程，建議避開已排定時段安排小聚。`;
+    }
+
+    function renderCalendar() {
+      document.getElementById('calendarMonthTitle').textContent = `${currentViewYear}年 ${currentViewMonth + 1}月`;
+      document.getElementById('freeTimeSuggestion').textContent = `${selectedDateStr}：${detectFreeTimeForDate(selectedDateStr)}`;
+
+      const grid = document.getElementById('calendarGrid');
+      grid.innerHTML = '';
+
+      const firstDayOfMonth = new Date(currentViewYear, currentViewMonth, 1).getDay();
+      const daysInMonth = new Date(currentViewYear, currentViewMonth + 1, 0).getDate();
+      const todayStr = formatDateStr(new Date());
+
+      // Empty cells before day 1
+      for (let i = 0; i < firstDayOfMonth; i++) {
+        grid.innerHTML += `<div class="h-12"></div>`;
+      }
+
+      for (let d = 1; d <= daysInMonth; d++) {
+        const dStr = `${currentViewYear}-${String(currentViewMonth + 1).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+        const dayEvs = appState.events.filter(e => e.date === dStr);
+        const isSelected = dStr === selectedDateStr;
+        const isToday = dStr === todayStr;
+
+        const hasMe = dayEvs.some(e => e.type === 'me');
+        const hasPartner = dayEvs.some(e => e.type === 'partner');
+        const hasCouple = dayEvs.some(e => e.type === 'couple');
+
+        grid.innerHTML += `
+          <button onclick="selectCalendarDate('${dStr}')"
+            class="h-12 rounded-2xl flex flex-col items-center justify-center relative transition active:scale-90 ${
+              isSelected
+                ? 'bg-gradient-to-br from-peach-400 to-roseheart text-white font-bold shadow-sm'
+                : isToday
+                ? 'bg-peach-100 text-cocoa font-bold'
+                : 'hover:bg-peach-50 text-cocoa'
+            }">
+            <span class="text-xs">${d}</span>
+            <div class="flex gap-0.5 mt-1 h-1.5">
+              ${hasMe ? `<span class="w-1.5 h-1.5 rounded-full ${isSelected ? 'bg-white' : 'bg-sky-400'}"></span>` : ''}
+              ${hasPartner ? `<span class="w-1.5 h-1.5 rounded-full ${isSelected ? 'bg-white' : 'bg-orange-400'}"></span>` : ''}
+              ${hasCouple ? `<span class="w-1.5 h-1.5 rounded-full ${isSelected ? 'bg-amber-200' : 'bg-roseheart'}"></span>` : ''}
+            </div>
+          </button>
+        `;
+      }
+
+      renderSelectedDayEvents();
+    }
+
+    function selectCalendarDate(dStr) {
+      selectedDateStr = dStr;
+      renderCalendar();
+    }
+
+    function renderSelectedDayEvents() {
+      const parts = selectedDateStr.split('-');
+      document.getElementById('selectedDateHeading').textContent = `${parseInt(parts[1])}月${parseInt(parts[2])}日 行程清單`;
+      
+      const dayEvs = appState.events
+        .filter(e => e.date === selectedDateStr)
+        .sort((a, b) => (a.time || '').localeCompare(b.time || ''));
+
+      document.getElementById('selectedDateFreeSub').textContent =
+        dayEvs.length === 0 ? '✨ 全日共同空檔' : `共 ${dayEvs.length} 筆排程`;
+
+      const listEl = document.getElementById('dayEventsList');
+      if (dayEvs.length === 0) {
+        listEl.innerHTML = `
+          <div class="text-center py-6 bg-cream rounded-2xl border border-dashed border-peach-200">
+            <p class="text-xs text-cocoa/60">這天還沒有任何行程喔～</p>
+            <button onclick="openEventModal()" class="mt-2 text-xs font-bold text-roseheart underline">點此安排一場約會</button>
+          </div>
+        `;
+        return;
+      }
+
+      const typeBadgeMap = {
+        couple: { label: '💖 共同約會', bg: 'bg-rose-50 border-rose-200', tag: 'bg-roseheart text-white' },
+        me: { label: `🔵 ${appState.profile.myName}`, bg: 'bg-sky-50/70 border-sky-100', tag: 'bg-sky-500 text-white' },
+        partner: { label: `🟠 ${appState.profile.partnerName}`, bg: 'bg-orange-50/70 border-orange-100', tag: 'bg-orange-400 text-white' }
+      };
+
+      listEl.innerHTML = dayEvs.map(ev => {
+        const style = typeBadgeMap[ev.type] || typeBadgeMap.couple;
+        return `
+          <div class="p-3.5 rounded-2xl border ${style.bg} flex items-start justify-between gap-2">
+            <div class="space-y-1">
+              <div class="flex items-center gap-2">
+                <span class="text-[10px] font-bold px-2 py-0.5 rounded-full ${style.tag}">${style.label}</span>
+                <span class="text-xs font-semibold text-cocoa/70">${ev.time || '全天'}</span>
+              </div>
+              <h4 class="text-sm font-bold text-cocoa">${ev.title}</h4>
+              ${ev.location ? `<p class="text-xs text-cocoa/65 flex items-center gap-1">📍 ${ev.location}</p>` : ''}
+            </div>
+            <button onclick="deleteEvent('${ev.id}')" class="text-cocoa/35 hover:text-roseheart text-xs p-1" title="刪除">✕</button>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function openEventModal(prefillTitle = '') {
+      document.getElementById('evDate').value = selectedDateStr;
+      document.getElementById('evTitle').value = prefillTitle;
+      document.getElementById('evLocation').value = '';
+      selectEventType('couple');
+      document.getElementById('eventModal').classList.remove('hidden');
+    }
+
+    function closeEventModal() {
+      document.getElementById('eventModal').classList.add('hidden');
+    }
+
+    function selectEventType(type) {
+      selectedModalEventType = type;
+      ['couple', 'me', 'partner'].forEach(t => {
+        const btn = document.getElementById(`typeBtn-${t}`);
+        if (t === type) {
+          btn.className = 'py-2 rounded-xl text-xs font-bold border-2 border-roseheart bg-rose-50 text-roseheart';
+        } else {
+          btn.className = 'py-2 rounded-xl text-xs font-bold border border-peach-200 text-cocoa/70 bg-white';
+        }
+      });
+    }
+
+    function saveCalendarEvent() {
+      const title = document.getElementById('evTitle').value.trim();
+      const date = document.getElementById('evDate').value;
+      const time = document.getElementById('evTime').value.trim() || '19:00';
+      const location = document.getElementById('evLocation').value.trim();
+
+      if (!title || !date) {
+        showToast('請輸入行程標題與日期喔！');
+        return;
+      }
+
+      appState.events.push({
+        id: 'ev-' + Date.now(),
+        date,
+        time,
+        type: selectedModalEventType,
+        title,
+        location
+      });
+
+      selectedDateStr = date;
+      const dObj = new Date(date + 'T00:00:00');
+      currentViewYear = dObj.getFullYear();
+      currentViewMonth = dObj.getMonth();
+
+      saveState();
+      closeEventModal();
+      renderCalendar();
+      renderHome();
+      showToast('行程已新增並同步至雙人月曆 📅');
+    }
+
+    function deleteEvent(id) {
+      appState.events = appState.events.filter(e => e.id !== id);
+      saveState();
+      renderCalendar();
+      renderHome();
+      showToast('已移除該筆行程');
+    }
+
+    // ==================== TAB 3: COUPONS & ROULETTE WHEEL ====================
+    function renderCoupons() {
+      const container = document.getElementById('couponsList');
+      container.innerHTML = appState.coupons.map(cp => {
+        const isUsed = Boolean(cp.usedAt);
+        return `
+          <div id="coupon-card-${cp.id}" class="ticket-card rounded-2xl p-4 border ${
+            isUsed
+              ? 'bg-stone-100/80 border-stone-200 opacity-70'
+              : 'bg-gradient-to-r from-peach-50 via-white to-rose-50 border-peach-200 shadow-xs'
+          }">
+            <div class="ticket-notch-left"></div>
+            <div class="ticket-notch-right"></div>
+            
+            <div class="flex items-center justify-between gap-3 pl-1 pr-1">
+              <div class="flex items-center gap-3 min-w-0">
+                <div class="w-12 h-12 rounded-2xl ${isUsed ? 'bg-stone-200' : 'bg-white shadow-xs'} flex items-center justify-center text-2xl shrink-0">
+                  ${cp.emoji}
+                </div>
+                <div class="min-w-0">
+                  <div class="flex items-center gap-1.5">
+                    <h4 class="text-sm font-bold text-cocoa truncate">${cp.title}</h4>
+                  </div>
+                  <p class="text-xs text-cocoa/70 mt-0.5 line-clamp-2">${cp.desc}</p>
+                  <p class="text-[10px] text-cocoa/50 mt-1">
+                    ${isUsed ? `✅ 已於 ${cp.usedAt} 核銷` : `🎁 贈送人：${cp.from}`}
+                  </p>
+                </div>
+              </div>
+
+              <div class="shrink-0 border-l border-dashed border-peach-300 pl-3">
+                ${
+                  isUsed
+                    ? `<span class="inline-block px-2.5 py-1.5 rounded-xl bg-stone-200 text-stone-500 text-[11px] font-bold">已使用</span>`
+                    : `<button onclick="redeemCoupon('${cp.id}')" class="px-3 py-2 rounded-xl bg-gradient-to-r from-peach-400 to-roseheart text-white text-xs font-bold shadow-sm active:scale-90 transition">立即核銷</button>`
+                }
+              </div>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function redeemCoupon(id) {
+      const card = document.getElementById(`coupon-card-${id}`);
+      if (card) {
+        card.classList.add('tearing');
+      }
+      setTimeout(() => {
+        const target = appState.coupons.find(c => c.id === id);
+        if (target && !target.usedAt) {
+          const now = new Date();
+          target.usedAt = `${formatDateStr(now)} ${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
+          saveState();
+          renderCoupons();
+          showToast(`🎉 已核銷「${target.title}」！快向對方兌現吧`);
+        }
+      }, 450);
+    }
+
+    function openCouponModal() {
+      document.getElementById('cpTitle').value = '';
+      document.getElementById('cpDesc').value = '';
+      selectCouponEmoji('💆‍♂️');
+      document.getElementById('couponModal').classList.remove('hidden');
+    }
+
+    function closeCouponModal() {
+      document.getElementById('couponModal').classList.add('hidden');
+    }
+
+    function selectCouponEmoji(emoji) {
+      selectedCouponEmoji = emoji;
+      document.querySelectorAll('.cp-emoji-btn').forEach(btn => {
+        if (btn.textContent.trim() === emoji) {
+          btn.className = 'cp-emoji-btn w-10 h-10 rounded-xl bg-peach-100 border-2 border-peach-400 text-lg';
+        } else {
+          btn.className = 'cp-emoji-btn w-10 h-10 rounded-xl bg-cream border border-peach-200 text-lg';
+        }
+      });
+    }
+
+    function createNewCoupon() {
+      const title = document.getElementById('cpTitle').value.trim();
+      const desc = document.getElementById('cpDesc').value.trim() || '專屬甜蜜特權，隨時有效！';
+      if (!title) {
+        showToast('請輸入票券名稱喔！');
+        return;
+      }
+      const sender = appState.perspective === 'me' ? appState.profile.myName : appState.profile.partnerName;
+      appState.coupons.unshift({
+        id: 'cp-' + Date.now(),
+        emoji: selectedCouponEmoji,
+        title,
+        desc,
+        from: sender,
+        usedAt: null
+      });
+      saveState();
+      closeCouponModal();
+      renderCoupons();
+      showToast(`已製作「${title}」並放入卡包 🎟️`);
+    }
+
+    // Roulette Wheel Logic
+    const WHEEL_COLORS = ['#FFB088', '#FF85A1', '#FFD166', '#8ECAE6', '#FF9F1C', '#F4978E'];
+
+    function drawWheel() {
+      const canvas = document.getElementById('wheelCanvas');
+      if (!canvas) return;
+      const ctx = canvas.getContext('2d');
+      const options = appState.wheelOptions;
+      const num = options.length;
+      const centerX = canvas.width / 2;
+      const centerY = canvas.height / 2;
+      const radius = centerX;
+
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+      if (num === 0) return;
+      const arcSize = (2 * Math.PI) / num;
+
+      options.forEach((opt, i) => {
+        const startAngle = i * arcSize - Math.PI / 2;
+        const endAngle = startAngle + arcSize;
+
+        ctx.beginPath();
+        ctx.moveTo(centerX, centerY);
+        ctx.arc(centerX, centerY, radius, startAngle, endAngle);
+        ctx.closePath();
+        ctx.fillStyle = WHEEL_COLORS[i % WHEEL_COLORS.length];
+        ctx.fill();
+        ctx.lineWidth = 2;
+        ctx.strokeStyle = '#FFF9F5';
+        ctx.stroke();
+
+        // Draw Label
+        ctx.save();
+        ctx.translate(centerX, centerY);
+        ctx.rotate(startAngle + arcSize / 2);
+        ctx.textAlign = 'right';
+        ctx.fillStyle = '#4A3731';
+        ctx.font = 'bold 12px "Noto Sans TC", sans-serif';
+        const label = opt.length > 7 ? opt.slice(0, 7) + '…' : opt;
+        ctx.fillText(label, radius - 14, 4);
+        ctx.restore();
+      });
+
+      renderWheelChips();
+    }
+
+    function renderWheelChips() {
+      const container = document.getElementById('wheelOptionsChips');
+      container.innerHTML = appState.wheelOptions.map((opt, idx) => `
+        <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-peach-50 border border-peach-200 text-xs text-cocoa">
+          <span>${opt}</span>
+          ${appState.wheelOptions.length > 2 ? `<button onclick="removeWheelOption(${idx})" class="text-cocoa/40 hover:text-roseheart ml-0.5">×</button>` : ''}
+        </span>
+      `).join('');
+    }
+
+    function addWheelOption() {
+      const input = document.getElementById('newWheelOptionInput');
+      const val = input.value.trim();
+      if (!val) return;
+      if (appState.wheelOptions.length >= 10) {
+        showToast('轉盤最多支援 10 個選項喔！');
+        return;
+      }
+      appState.wheelOptions.push(val);
+      input.value = '';
+      saveState();
+      drawWheel();
+    }
+
+    function removeWheelOption(idx) {
+      if (appState.wheelOptions.length <= 2) return;
+      appState.wheelOptions.splice(idx, 1);
+      saveState();
+      drawWheel();
+    }
+
+    function spinWheel() {
+      const options = appState.wheelOptions;
+      if (options.length < 2) return;
+
+      const spinBtn = document.getElementById('spinBtn');
+      spinBtn.disabled = true;
+
+      const extraSpins = 5 + Math.floor(Math.random() * 4);
+      const randomDeg = Math.floor(Math.random() * 360);
+      currentWheelRotation += extraSpins * 360 + randomDeg;
+
+      const canvas = document.getElementById('wheelCanvas');
+      canvas.style.transform = `rotate(${currentWheelRotation}deg)`;
+
+      setTimeout(() => {
+        const normalizedDeg = (360 - (currentWheelRotation % 360)) % 360;
+        const sliceDeg = 360 / options.length;
+        const winningIndex = Math.floor(normalizedDeg / sliceDeg) % options.length;
+        lastSpunResult = options[winningIndex];
+
+        document.getElementById('wheelResultText').textContent = lastSpunResult;
+        document.getElementById('wheelResultBox').classList.remove('hidden');
+        spinBtn.disabled = false;
+        showToast(`🎉 轉盤結果：${lastSpunResult}`);
+      }, 4050);
+    }
+
+    function addWheelResultToCalendar() {
+      if (!lastSpunResult) return;
+      switchTab('calendar');
+      openEventModal(lastSpunResult);
+    }
+
+    // ==================== TAB 4: SETTINGS ====================
+    function renderSettings() {
+      document.getElementById('settingMyName').value = appState.profile.myName;
+      document.getElementById('settingPartnerName').value = appState.profile.partnerName;
+      document.getElementById('settingAnniversary').value = appState.profile.anniversaryDate;
+
+      document.getElementById('simLabelMe').textContent = `操作「${appState.profile.myName}」的手機`;
+      document.getElementById('simLabelPartner').textContent = `模擬「${appState.profile.partnerName}」手機`;
+
+      const isMe = appState.perspective === 'me';
+      document.getElementById('simBtnMe').className = isMe
+        ? 'p-3 rounded-2xl border-2 border-sky-400 bg-sky-50 text-left transition'
+        : 'p-3 rounded-2xl border border-peach-200 bg-white text-left transition';
+      document.getElementById('simBtnPartner').className = !isMe
+        ? 'p-3 rounded-2xl border-2 border-roseheart bg-rose-50 text-left transition'
+        : 'p-3 rounded-2xl border border-peach-200 bg-white text-left transition';
+    }
+
+    function saveSettings() {
+      const myName = document.getElementById('settingMyName').value.trim() || '我';
+      const partnerName = document.getElementById('settingPartnerName').value.trim() || '寶貝';
+      const anniv = document.getElementById('settingAnniversary').value || '2025-05-20';
+
+      appState.profile.myName = myName;
+      appState.profile.partnerName = partnerName;
+      appState.profile.anniversaryDate = anniv;
+      saveState();
+      renderAll();
+      showToast('雙人檔案設定已儲存 💖');
+    }
+
+    function copyRoomCode() {
+      const tempInput = document.createElement('input');
+      tempInput.value = 'LOVE-5209';
+      document.body.appendChild(tempInput);
+      tempInput.select();
+      document.execCommand('copy');
+      document.body.removeChild(tempInput);
+      showToast('已複製配對碼：LOVE-5209 📋');
+    }
+
+    function confirmResetData() {
+      appState = getDefaultState();
+      saveState();
+      renderAll();
+      showToast('已恢復預設浪漫範例資料 ✨');
+    }
+
+    // ==================== GLOBAL RENDER ====================
+    function renderHeaderPerspective() {
+      const isMe = appState.perspective === 'me';
+      const dot = document.getElementById('perspectiveDot');
+      const label = document.getElementById('perspectiveLabel');
+      dot.className = `w-2 h-2 rounded-full ${isMe ? 'bg-sky-500' : 'bg-roseheart'}`;
+      label.textContent = `視角：${isMe ? appState.profile.myName : appState.profile.partnerName}`;
+    }
+
+    function renderAll() {
+      renderHeaderPerspective();
+      renderHome();
+      renderCalendar();
+      renderCoupons();
+      drawWheel();
+      renderSettings();
+    }
+
+    // Initialize on load
+    window.onload = function () {
+      renderAll();
+    };
+  </script>
+</body>
+</html>
