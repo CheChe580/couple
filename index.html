@@ -171,7 +171,7 @@
         <div onclick="switchTab('calendar')" class="bg-white rounded-2xl p-3 border border-sky-100 soft-shadow cursor-pointer active:scale-[0.98] transition">
           <div class="flex items-center justify-between">
             <span class="text-base">🎓</span>
-            <span class="text-[10px] font-bold text-sky-500">課表 ›</span>
+            <span class="text-[10px] font-bold text-sky-500">課表＆班表 ›</span>
           </div>
           <p class="text-[10px] text-stone-400 font-bold mt-1" id="todayClassHeader">今日課表</p>
           <p id="todayClassSummary" class="text-xs font-black text-stone-800 truncate mt-0.5">點擊查看</p>
@@ -362,18 +362,26 @@
       <div id="milestoneList" class="space-y-3"></div>
     </section>
 
-    <!-- ==================== TAB 3：共同行事曆 ＆ 課表 ==================== -->
+    <!-- ==================== TAB 3：共同行事曆 ＆ 課表 ＆ 班表 ==================== -->
     <section id="tab-calendar" class="space-y-4 hidden">
-      <!-- 課表上傳與管理卡片 -->
-      <div class="bg-gradient-to-r from-sky-50 to-rose-50 rounded-3xl p-4 border border-rose-100 soft-shadow flex items-center justify-between gap-2">
-        <div>
-          <h2 class="text-sm font-black text-stone-800">🎓 雙人學期課表同步</h2>
-          <p class="text-[11px] text-stone-500 mt-0.5" id="timetableStatsText">已匯入：0 堂</p>
+      <!-- 課表與排班表上傳管理卡片 -->
+      <div class="bg-gradient-to-r from-sky-50 via-purple-50 to-rose-50 rounded-3xl p-4 border border-rose-100 soft-shadow space-y-2.5">
+        <div class="flex items-center justify-between gap-2">
+          <div>
+            <h2 class="text-sm font-black text-stone-800">🎓 課表 ＆ 💼 排班表同步</h2>
+            <p class="text-[11px] text-stone-500 mt-0.5" id="timetableStatsText">已匯入：0 堂 · 排班：0 筆</p>
+          </div>
         </div>
-        <button onclick="openTimetableModal()"
-          class="px-3.5 py-2 rounded-2xl bg-sky-500 text-white text-xs font-black shadow-sm active:scale-95 transition shrink-0">
-          📤 上傳 / 管理課表
-        </button>
+        <div class="grid grid-cols-2 gap-2">
+          <button onclick="openTimetableModal()"
+            class="py-2 px-3 rounded-2xl bg-sky-500 text-white text-xs font-black shadow-sm active:scale-95 transition">
+            🎓 上傳 / 管理課表
+          </button>
+          <button onclick="openShiftModal()"
+            class="py-2 px-3 rounded-2xl bg-purple-500 text-white text-xs font-black shadow-sm active:scale-95 transition">
+            💼 上傳 / 管理班表
+          </button>
+        </div>
       </div>
 
       <!-- 月曆主體 -->
@@ -397,7 +405,7 @@
         <div id="calendarGrid" class="grid grid-cols-7 gap-1 text-center"></div>
       </div>
 
-      <!-- 選定日期行程＋每週固定行程＋課表＋共同空檔 -->
+      <!-- 選定日期行程＋班表＋每週固定行程＋課表＋共同空檔 -->
       <div class="bg-white rounded-3xl p-4 border border-rose-100 soft-shadow space-y-3">
         <div class="flex items-center justify-between gap-2">
           <h3 class="text-sm font-black text-stone-800" id="selectedDateLabel">行程與課表</h3>
@@ -427,7 +435,7 @@
             <option value="✈️ 一起去旅行">✈️ 一起去旅行</option>
             <option value="🍽️ 必吃清單">🍽️ 必吃清單</option>
             <option value="🎬 想看電影/劇">🎬 想看電影/劇</option>
-            <option value="🛍️ 想要的东西">🛍️ 想要的东西</option>
+            <option value="🛍️ 想要的東西">🛍️ 想要的東西</option>
             <option value="🏠 未來小窩">🏠 未來小窩</option>
           </select>
           <input id="wishTitleInput" type="text" placeholder="寫下一個想一起實現的願望..."
@@ -592,7 +600,7 @@
         <button onclick="closeSyncModal()" class="text-stone-400 text-lg font-bold">✕</button>
       </div>
       <p class="text-xs text-stone-500 leading-relaxed">
-        只要你與另一半在各自手機輸入一模一樣的<strong class="text-rose-500">「專屬配對碼」</strong>，雙方的狀態、備忘錄、願望清單、紀念日、課表、記帳與兌換券就會在 1 秒內自動同步！
+        只要你與另一半在各自手機輸入一模一樣的<strong class="text-rose-500">「專屬配對碼」</strong>，雙方的狀態、備忘錄、願望清單、紀念日、課表、班表、記帳與兌換券就會在 1 秒內自動同步！
       </p>
       <div class="space-y-2">
         <label class="text-[11px] font-bold text-stone-500 block">專屬情侶配對碼（建議英文＋數字）：</label>
@@ -781,6 +789,61 @@
     </div>
   </div>
 
+  <!-- ==================== 彈窗 2.5：上傳 / 管理排班表 ==================== -->
+  <div id="shiftModal" class="fixed inset-0 z-50 bg-black/45 backdrop-blur-xs hidden items-end sm:items-center justify-center p-4">
+    <div class="bg-white w-full max-w-md rounded-3xl p-5 space-y-4 shadow-xl max-h-[88vh] overflow-y-auto">
+      <div class="flex items-center justify-between">
+        <h3 class="text-base font-black text-stone-800">💼 上傳／匯入排班表</h3>
+        <button onclick="closeShiftModal()" class="text-stone-400 text-lg font-bold">✕</button>
+      </div>
+
+      <div>
+        <label class="text-[11px] font-bold text-stone-500 block mb-1.5">選擇排班表所屬對象：</label>
+        <div class="grid grid-cols-2 gap-2">
+          <button type="button" id="shiftOwnerBtn-me" onclick="selectShiftOwner('me')"
+            class="py-2 rounded-xl text-xs font-black bg-sky-500 text-white transition"></button>
+          <button type="button" id="shiftOwnerBtn-partner" onclick="selectShiftOwner('partner')"
+            class="py-2 rounded-xl text-xs font-black bg-stone-100 text-stone-500 transition"></button>
+        </div>
+      </div>
+
+      <div class="p-3.5 rounded-2xl bg-purple-50/70 border border-purple-100 space-y-2">
+        <p class="text-xs font-black text-purple-800">📂 方式一：從手機選擇班表檔案上傳</p>
+        <p class="text-[11px] text-purple-600">支援 <code class="bg-white px-1 rounded">.csv</code>、<code class="bg-white px-1 rounded">.json</code> 或純文字班表檔</p>
+        <input type="file" id="shiftFileInput" accept=".json,.csv,.txt" onchange="handleShiftFileUpload(event)"
+          class="block w-full text-xs text-stone-600 file:mr-3 file:py-1.5 file:px-3 file:rounded-xl file:border-0 file:text-xs file:font-bold file:bg-purple-500 file:text-white" />
+      </div>
+
+      <div class="space-y-1.5">
+        <div class="flex items-center justify-between">
+          <p class="text-xs font-black text-stone-700">📋 方式二：貼上班表內容（每行一天）</p>
+          <button type="button" onclick="fillSampleShift()" class="text-[11px] font-bold text-purple-600 hover:underline">填入範例格式</button>
+        </div>
+        <textarea id="shiftPasteInput" rows="4"
+          placeholder="格式：日期 班別 時間（時間選填）&#10;2026-12-05 早班 08:00~16:00&#10;12/06 晚班 16:00~24:00&#10;12/07 休假"
+          class="w-full text-xs p-3 rounded-2xl bg-stone-50 border border-stone-200 focus:outline-none focus:border-purple-400 font-mono"></textarea>
+        <div class="flex gap-2">
+          <button type="button" onclick="importShiftFromText(true)"
+            class="flex-1 py-2.5 rounded-2xl bg-purple-100 text-purple-700 text-xs font-black active:scale-95 transition">
+            ➕ 追加匯入
+          </button>
+          <button type="button" onclick="importShiftFromText(false)"
+            class="flex-1 py-2.5 rounded-2xl bg-purple-600 text-white text-xs font-black shadow-sm active:scale-95 transition">
+            🔄 覆蓋匯入班表
+          </button>
+        </div>
+      </div>
+
+      <div class="border-t border-stone-100 pt-3 space-y-2">
+        <div class="flex items-center justify-between">
+          <span class="text-xs font-black text-stone-700" id="shiftCurrentListTitle">目前排班清單</span>
+          <button type="button" onclick="clearOwnerShifts()" class="text-[11px] font-bold text-red-400 hover:underline">清空此人班表</button>
+        </div>
+        <div id="shiftPreviewList" class="space-y-1.5 max-h-36 overflow-y-auto"></div>
+      </div>
+    </div>
+  </div>
+
   <!-- ==================== 彈窗 3：新增紀念日／里程碑 ==================== -->
   <div id="milestoneModal" class="fixed inset-0 z-50 bg-black/45 backdrop-blur-xs hidden items-end sm:items-center justify-center p-4">
     <div class="bg-white w-full max-w-md rounded-3xl p-5 space-y-4 shadow-xl">
@@ -881,7 +944,7 @@
 
   <script>
     // ==================== 版本號與自動更新檢查 ====================
-    const APP_VERSION = "2026.12.03.5";
+    const APP_VERSION = "2026.12.03.6";
     const SEEN_VERSION_KEY = "ourspace_seen_app_version";
     let pendingRemoteVersion = null;
 
@@ -1053,6 +1116,10 @@
           { weekday: 5, start: '13:40', end: '15:30', course: '法律倫理與生活', room: 'F607' }
         ]
       },
+      shifts: {
+        me: [],
+        partner: []
+      },
       weeklyEvents: [
         { id: 501, weekday: 5, time: '20:00', title: '每週固定甜蜜視訊', owner: 'our' }
       ],
@@ -1094,6 +1161,9 @@
     if (!Array.isArray(appState.qaQuestions) || !appState.qaQuestions.length) appState.qaQuestions = defaultState.qaQuestions;
     if (typeof appState.qaIndex !== 'number') appState.qaIndex = 0;
     if (!appState.timetables) appState.timetables = defaultState.timetables;
+    if (!appState.shifts) appState.shifts = { me: [], partner: [] };
+    if (!Array.isArray(appState.shifts.me)) appState.shifts.me = [];
+    if (!Array.isArray(appState.shifts.partner)) appState.shifts.partner = [];
     if (!appState.foodOptions) appState.foodOptions = defaultState.foodOptions;
     if (!appState.mealRecords) appState.mealRecords = defaultState.mealRecords;
     if (typeof appState.calYear !== 'number') appState.calYear = TODAY.getFullYear();
@@ -1206,6 +1276,9 @@
           if (!appState.wishFilter) appState.wishFilter = 'all';
           if (!Array.isArray(appState.wishlist)) appState.wishlist = [];
           if (!Array.isArray(appState.weeklyEvents)) appState.weeklyEvents = [];
+          if (!appState.shifts) appState.shifts = { me: [], partner: [] };
+          if (!Array.isArray(appState.shifts.me)) appState.shifts.me = [];
+          if (!Array.isArray(appState.shifts.partner)) appState.shifts.partner = [];
           if (!Array.isArray(appState.qaQuestions) || !appState.qaQuestions.length) {
             appState.qaQuestions = defaultState.qaQuestions;
           }
@@ -2094,8 +2167,9 @@
       saveState(); renderQaSection();
     }
 
-    // ==================== 3. 課表上傳 & 動態年月共同行事曆（含每週固定行程） ====================
+    // ==================== 3. 課表上傳 & 排班表上傳 & 動態年月共同行事曆 ====================
     let currentTtOwner = 'me';
+    let currentShiftOwner = 'me';
 
     function parseWeekdayToken(tok) {
       const map = { '一': 1, '1': 1, '二': 2, '2': 2, '三': 3, '3': 3, '四': 4, '4': 4, '五': 5, '5': 5, '六': 6, '6': 6, '日': 7, '天': 7, '7': 7 };
@@ -2200,6 +2274,171 @@
       `).join('');
     }
 
+    // ==================== 排班表解析與管理 ====================
+    function normalizeShiftDate(rawDate) {
+      const clean = String(rawDate).trim().replace(/\./g, '-').replace(/\//g, '-');
+      const fullMatch = clean.match(/^(\d{4})-(\d{1,2})-(\d{1,2})$/);
+      if (fullMatch) {
+        return `${fullMatch[1]}-${fullMatch[2].padStart(2, '0')}-${fullMatch[3].padStart(2, '0')}`;
+      }
+      const shortMatch = clean.match(/^(\d{1,2})-(\d{1,2})$/);
+      if (shortMatch) {
+        const y = appState.calYear || TODAY.getFullYear();
+        return `${y}-${shortMatch[1].padStart(2, '0')}-${shortMatch[2].padStart(2, '0')}`;
+      }
+      return null;
+    }
+
+    function parseShiftRawInput(rawText) {
+      const trimmed = rawText.trim();
+      if (!trimmed) return [];
+      if (trimmed.startsWith('{') || trimmed.startsWith('[')) {
+        const parsed = JSON.parse(trimmed);
+        const list = Array.isArray(parsed) ? parsed : (parsed.shifts || []);
+        return list.map((item, idx) => {
+          const d = normalizeShiftDate(item.date);
+          if (!d) return null;
+          return {
+            id: Date.now() + idx,
+            date: d,
+            title: String(item.title || item.shift || '排班').trim(),
+            time: String(item.time || '全天班').trim()
+          };
+        }).filter(Boolean);
+      }
+
+      const lines = trimmed.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+      const results = [];
+      lines.forEach((line, idx) => {
+        if (/^(date|日期)/i.test(line)) return;
+        const normalizedLine = line.replace(/,/g, ' ');
+        const parts = normalizedLine.split(/\s+/).filter(Boolean);
+        if (parts.length < 2) return;
+        const dateStr = normalizeShiftDate(parts[0]);
+        if (!dateStr) return;
+
+        let timePart = '';
+        const titleParts = [];
+        for (let i = 1; i < parts.length; i++) {
+          if (/^\d{1,2}:\d{2}(?:\s*[~～-]\s*\d{1,2}:\d{2})?$/.test(parts[i])) {
+            timePart = parts[i].replace(/[～-]/g, '~');
+          } else {
+            titleParts.push(parts[i]);
+          }
+        }
+        const title = titleParts.join(' ') || '排班';
+        results.push({
+          id: Date.now() + idx,
+          date: dateStr,
+          title,
+          time: timePart || '全天'
+        });
+      });
+      return results;
+    }
+
+    function openShiftModal() {
+      selectShiftOwner(appState.role);
+      document.getElementById('shiftModal').classList.remove('hidden');
+      document.getElementById('shiftModal').classList.add('flex');
+    }
+
+    function closeShiftModal() {
+      document.getElementById('shiftModal').classList.add('hidden');
+      document.getElementById('shiftModal').classList.remove('flex');
+    }
+
+    function selectShiftOwner(owner) {
+      currentShiftOwner = owner;
+      const meBtn = document.getElementById('shiftOwnerBtn-me');
+      const ptBtn = document.getElementById('shiftOwnerBtn-partner');
+      meBtn.textContent = `${appState.profiles.me.name} 的班表`;
+      ptBtn.textContent = `${appState.profiles.partner.name} 的班表`;
+      meBtn.className = owner === 'me' ? 'py-2 rounded-xl text-xs font-black bg-sky-500 text-white transition' : 'py-2 rounded-xl text-xs font-black bg-stone-100 text-stone-500 transition';
+      ptBtn.className = owner === 'partner' ? 'py-2 rounded-xl text-xs font-black bg-rose-500 text-white transition' : 'py-2 rounded-xl text-xs font-black bg-stone-100 text-stone-500 transition';
+      renderShiftPreview();
+    }
+
+    function handleShiftFileUpload(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = e => {
+        document.getElementById('shiftPasteInput').value = e.target.result;
+        importShiftFromText(false);
+      };
+      reader.readAsText(file, 'UTF-8');
+    }
+
+    function fillSampleShift() {
+      const y = appState.calYear || TODAY.getFullYear();
+      const m = String((appState.calMonth ?? TODAY.getMonth()) + 1).padStart(2, '0');
+      document.getElementById('shiftPasteInput').value = `${y}-${m}-05 早班 08:00~16:00\n${y}-${m}-06 晚班 16:00~24:00\n${y}-${m}-07 休假`;
+    }
+
+    function importShiftFromText(appendMode = false) {
+      try {
+        const parsed = parseShiftRawInput(document.getElementById('shiftPasteInput').value);
+        if (!parsed.length) return alert('無法辨識班表格式，請確認每行包含「日期 班別 時間」，例如：2026-12-05 早班 08:00~16:00');
+        if (!appState.shifts) appState.shifts = { me: [], partner: [] };
+        if (appendMode) {
+          const existing = appState.shifts[currentShiftOwner] || [];
+          const newDates = new Set(parsed.map(p => p.date));
+          const kept = existing.filter(item => !newDates.has(item.date));
+          appState.shifts[currentShiftOwner] = [...kept, ...parsed];
+        } else {
+          appState.shifts[currentShiftOwner] = parsed;
+        }
+        saveState();
+        document.getElementById('shiftPasteInput').value = '';
+        renderShiftPreview();
+        renderCalendar();
+        renderTodayTimetableBanner();
+        alert(`✅ 成功為「${appState.profiles[currentShiftOwner].name}」匯入 ${parsed.length} 筆排班！`);
+      } catch (err) {
+        alert('班表格式解析失敗，請確認格式後重試。');
+      }
+    }
+
+    function deleteShiftItem(owner, id) {
+      if (!appState.shifts || !Array.isArray(appState.shifts[owner])) return;
+      appState.shifts[owner] = appState.shifts[owner].filter(s => s.id !== id);
+      saveState();
+      renderShiftPreview();
+      renderCalendar();
+      renderTodayTimetableBanner();
+    }
+
+    function clearOwnerShifts() {
+      if (!appState.shifts) appState.shifts = { me: [], partner: [] };
+      appState.shifts[currentShiftOwner] = [];
+      saveState();
+      renderShiftPreview();
+      renderCalendar();
+      renderTodayTimetableBanner();
+    }
+
+    function renderShiftPreview() {
+      const list = (appState.shifts && appState.shifts[currentShiftOwner]) || [];
+      document.getElementById('shiftCurrentListTitle').textContent = `${appState.profiles[currentShiftOwner].name} 的已匯入班表（共 ${list.length} 筆）`;
+      const container = document.getElementById('shiftPreviewList');
+      if (!list.length) {
+        container.innerHTML = `<p class="text-[11px] text-stone-400 text-center py-2">尚未匯入任何排班紀錄</p>`;
+        return;
+      }
+      const sorted = [...list].sort((a, b) => a.date.localeCompare(b.date));
+      container.innerHTML = sorted.map(s => `
+        <div class="px-3 py-2 rounded-xl bg-purple-50/60 border border-purple-100 flex items-center justify-between text-[11px]">
+          <div>
+            <span class="font-black text-purple-700">${s.date}</span>
+            <span class="font-bold text-stone-800 ml-1">${s.title}</span>
+            <span class="text-stone-500 ml-1">(${s.time})</span>
+          </div>
+          <button onclick="deleteShiftItem('${currentShiftOwner}', ${s.id})" class="text-stone-300 hover:text-red-500 font-bold px-1">✕</button>
+        </div>
+      `).join('');
+    }
+
     function getWeekdayForDate(year, monthIndex, dayNum) {
       const jsDay = new Date(year, monthIndex, dayNum).getDay();
       return jsDay === 0 ? 7 : jsDay;
@@ -2230,14 +2469,24 @@
     }
 
     function renderTodayTimetableBanner() {
+      const todayStr = getLocalTodayStr();
       const jsDay = new Date().getDay();
       const wd = jsDay === 0 ? 7 : jsDay;
       const myToday = (appState.timetables.me || []).filter(c => c.weekday === wd);
       const ptToday = (appState.timetables.partner || []).filter(c => c.weekday === wd);
-      document.getElementById('todayClassHeader').textContent = `今日課表（${WEEKDAY_NAMES[wd]}）`;
+      const myShift = (appState.shifts?.me || []).find(s => s.date === todayStr);
+      const ptShift = (appState.shifts?.partner || []).find(s => s.date === todayStr);
+
+      document.getElementById('todayClassHeader').textContent = `今日課表＆班表（${WEEKDAY_NAMES[wd]}）`;
       const el = document.getElementById('todayClassSummary');
-      if (!myToday.length && !ptToday.length) el.textContent = '今天兩人都沒課 💕';
-      else el.textContent = `${appState.profiles.me.name}${myToday.length}堂 · ${appState.profiles.partner.name}${ptToday.length}堂`;
+      const parts = [];
+      if (myToday.length || ptToday.length) {
+        parts.push(`${appState.profiles.me.name}${myToday.length}堂 · ${appState.profiles.partner.name}${ptToday.length}堂`);
+      }
+      if (myShift) parts.push(`${appState.profiles.me.name}:${myShift.title}`);
+      if (ptShift) parts.push(`${appState.profiles.partner.name}:${ptShift.title}`);
+
+      el.textContent = parts.length ? parts.join(' ｜ ') : '今天兩人都沒課沒班 💕';
     }
 
     function renderCalendar() {
@@ -2247,12 +2496,13 @@
 
       const meName = appState.profiles.me.name;
       const ptName = appState.profiles.partner.name;
+      const totalShifts = (appState.shifts?.me?.length || 0) + (appState.shifts?.partner?.length || 0);
       document.getElementById('timetableStatsText').textContent =
-        `已匯入：${meName} ${(appState.timetables.me || []).length} 堂 · ${ptName} ${(appState.timetables.partner || []).length} 堂 · 每週固定 ${(appState.weeklyEvents || []).length} 項`;
+        `課表：${meName} ${(appState.timetables.me || []).length}堂 · ${ptName} ${(appState.timetables.partner || []).length}堂 ｜ 排班：${totalShifts}筆`;
       document.getElementById('calLegend').innerHTML = `
-        <span class="flex items-center gap-1"><i class="w-2 h-2 rounded-full bg-sky-500 inline-block"></i>${meName}</span>
-        <span class="flex items-center gap-1"><i class="w-2 h-2 rounded-full bg-amber-500 inline-block"></i>${ptName}</span>
-        <span class="flex items-center gap-1"><i class="w-2 h-2 rounded-full bg-rose-500 inline-block"></i>共同約會 / 每週固定</span>
+        <span class="flex items-center gap-1"><i class="w-2 h-2 rounded-full bg-sky-500 inline-block"></i>${meName}（課/班）</span>
+        <span class="flex items-center gap-1"><i class="w-2 h-2 rounded-full bg-amber-500 inline-block"></i>${ptName}（課/班）</span>
+        <span class="flex items-center gap-1"><i class="w-2 h-2 rounded-full bg-rose-500 inline-block"></i>共同 / 固定</span>
       `;
 
       const grid = document.getElementById('calendarGrid');
@@ -2267,8 +2517,11 @@
         const wd = getWeekdayForDate(year, monthIndex, d);
         const dayEvents = appState.events.filter(e => e.date === dateKey);
         const weeklyForDay = getWeeklyEventsForWeekday(wd);
-        const hasMe = (appState.timetables.me || []).some(c => c.weekday === wd) || dayEvents.some(e => e.owner === 'me') || weeklyForDay.some(w => w.owner === 'me');
-        const hasPt = (appState.timetables.partner || []).some(c => c.weekday === wd) || dayEvents.some(e => e.owner === 'partner') || weeklyForDay.some(w => w.owner === 'partner');
+        const meShifts = (appState.shifts?.me || []).filter(s => s.date === dateKey);
+        const ptShifts = (appState.shifts?.partner || []).filter(s => s.date === dateKey);
+
+        const hasMe = (appState.timetables.me || []).some(c => c.weekday === wd) || dayEvents.some(e => e.owner === 'me') || weeklyForDay.some(w => w.owner === 'me') || meShifts.length > 0;
+        const hasPt = (appState.timetables.partner || []).some(c => c.weekday === wd) || dayEvents.some(e => e.owner === 'partner') || weeklyForDay.some(w => w.owner === 'partner') || ptShifts.length > 0;
         const hasOur = dayEvents.some(e => e.owner === 'our') || weeklyForDay.some(w => w.owner === 'our');
         const isSelected = appState.selectedDateStr === dateKey;
         const isRealToday = dateKey === realTodayStr;
@@ -2327,44 +2580,64 @@
 
       const meClasses = (appState.timetables.me || []).filter(c => c.weekday === wd).map(c => ({ time: `${c.start}~${c.end}`, title: `${c.course}（教室 ${c.room}）`, owner: 'me', isClass: true }));
       const ptClasses = (appState.timetables.partner || []).filter(c => c.weekday === wd).map(c => ({ time: `${c.start}~${c.end}`, title: `${c.course}（教室 ${c.room}）`, owner: 'partner', isClass: true }));
+      const meShifts = (appState.shifts?.me || []).filter(s => s.date === dateKey).map(s => ({ id: s.id, time: s.time, title: s.title, owner: 'me', isShift: true }));
+      const ptShifts = (appState.shifts?.partner || []).filter(s => s.date === dateKey).map(s => ({ id: s.id, time: s.time, title: s.title, owner: 'partner', isShift: true }));
       const weeklyItems = getWeeklyEventsForWeekday(wd).map(w => ({ ...w, isWeekly: true }));
       const singleItems = appState.events.filter(e => e.date === dateKey).map(e => ({ ...e, isWeekly: false }));
-      const combined = [...meClasses, ...ptClasses, ...weeklyItems, ...singleItems].sort((a, b) => a.time.localeCompare(b.time));
+      const combined = [...meClasses, ...ptClasses, ...meShifts, ...ptShifts, ...weeklyItems, ...singleItems].sort((a, b) => a.time.localeCompare(b.time));
 
       const freeBadge = document.getElementById('freeTimeBadge');
-      if (combined.length === 0) {
+      const workingShifts = [...meShifts, ...ptShifts].filter(s => !/休/.test(s.title));
+      if (combined.length === 0 || (combined.length === [...meShifts, ...ptShifts].length && workingShifts.length === 0)) {
         freeBadge.textContent = '✨ 全天共同空檔';
       } else {
         const latestEnd = combined.reduce((max, item) => {
+          if (item.isShift && /休/.test(item.title)) return max;
           const endPart = item.time.includes('~') ? item.time.split('~')[1] : item.time;
-          return endPart > max ? endPart : max;
+          return /^\d{2}:\d{2}$/.test(endPart) && endPart > max ? endPart : max;
         }, '00:00');
-        freeBadge.textContent = latestEnd < '21:00' ? `✨ ${latestEnd} 後共同空檔` : '📅 行程滿檔';
+        freeBadge.textContent = latestEnd !== '00:00' && latestEnd < '21:00' ? `✨ ${latestEnd} 後共同空檔` : '📅 行程／班表較滿';
       }
 
       const listEl = document.getElementById('dayEventsList');
       if (combined.length === 0) {
-        listEl.innerHTML = `<p class="text-xs text-stone-400 py-3 text-center">這天兩人都沒有排課或行程，隨時可以約會！💕</p>`;
+        listEl.innerHTML = `<p class="text-xs text-stone-400 py-3 text-center">這天兩人都沒有排課、排班或行程，隨時可以約會！💕</p>`;
         return;
       }
 
       listEl.innerHTML = combined.map(e => {
-        const ownerText = e.owner === 'our' ? '💖 共同約會' : (e.owner === 'me' ? `${meName}${e.isClass ? '課表' : '行程'}` : `${ptName}${e.isClass ? '課表' : '行程'}`);
+        let ownerText = '';
+        if (e.owner === 'our') {
+          ownerText = '💖 共同約會';
+        } else {
+          const baseName = e.owner === 'me' ? meName : ptName;
+          const kindLabel = e.isClass ? '課表' : (e.isShift ? '💼 排班' : '行程');
+          ownerText = `${baseName}${kindLabel}`;
+        }
         const repeatTag = e.isWeekly ? ' · 🔁 每週固定' : '';
         const badge = `${ownerText}${repeatTag}`;
-        const bg = e.owner === 'our' ? 'bg-rose-50 border-rose-100' : (e.owner === 'me' ? 'bg-sky-50/70 border-sky-100' : 'bg-amber-50/70 border-amber-100');
+        const bg = e.isShift
+          ? 'bg-purple-50/80 border-purple-100'
+          : (e.owner === 'our' ? 'bg-rose-50 border-rose-100' : (e.owner === 'me' ? 'bg-sky-50/70 border-sky-100' : 'bg-amber-50/70 border-amber-100'));
+        const textColor = e.isShift
+          ? 'text-purple-600'
+          : (e.owner === 'our' ? 'text-rose-500' : (e.owner === 'me' ? 'text-sky-600' : 'text-amber-600'));
 
         let deleteBtn = '';
         if (!e.isClass) {
-          deleteBtn = e.isWeekly
-            ? `<button onclick="deleteWeeklyEvent(${e.id})" class="px-2 py-1 rounded-lg text-[11px] font-bold text-stone-400 hover:text-red-500 active:scale-95 transition shrink-0">✕ 刪除</button>`
-            : `<button onclick="deleteCalendarEvent(${e.id})" class="px-2 py-1 rounded-lg text-[11px] font-bold text-stone-400 hover:text-red-500 active:scale-95 transition shrink-0">✕ 刪除</button>`;
+          if (e.isShift) {
+            deleteBtn = `<button onclick="deleteShiftItem('${e.owner}', ${e.id})" class="px-2 py-1 rounded-lg text-[11px] font-bold text-stone-400 hover:text-red-500 active:scale-95 transition shrink-0">✕ 刪除</button>`;
+          } else if (e.isWeekly) {
+            deleteBtn = `<button onclick="deleteWeeklyEvent(${e.id})" class="px-2 py-1 rounded-lg text-[11px] font-bold text-stone-400 hover:text-red-500 active:scale-95 transition shrink-0">✕ 刪除</button>`;
+          } else {
+            deleteBtn = `<button onclick="deleteCalendarEvent(${e.id})" class="px-2 py-1 rounded-lg text-[11px] font-bold text-stone-400 hover:text-red-500 active:scale-95 transition shrink-0">✕ 刪除</button>`;
+          }
         }
 
         return `
           <div class="p-3 rounded-2xl border ${bg} flex items-center justify-between gap-2">
             <div class="min-w-0">
-              <span class="text-[11px] font-bold ${e.owner === 'our' ? 'text-rose-500' : (e.owner === 'me' ? 'text-sky-600' : 'text-amber-600')}">${badge} · ${e.time}</span>
+              <span class="text-[11px] font-bold ${textColor}">${badge} · ${e.time}</span>
               <p class="text-xs font-black text-stone-800 mt-0.5">${e.title}</p>
             </div>
             ${deleteBtn}
