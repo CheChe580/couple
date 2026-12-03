@@ -166,7 +166,7 @@
         </div>
       </div>
 
-      <!-- 今日課表 & 餐費速覽雙小卡 -->
+      <!-- 今日課表 & 願望速覽雙小卡 -->
       <div class="grid grid-cols-2 gap-2.5">
         <div onclick="switchTab('calendar')" class="bg-white rounded-2xl p-3 border border-sky-100 soft-shadow cursor-pointer active:scale-[0.98] transition">
           <div class="flex items-center justify-between">
@@ -397,7 +397,7 @@
         <div id="calendarGrid" class="grid grid-cols-7 gap-1 text-center"></div>
       </div>
 
-      <!-- 選定日期行程＋課表＋共同空檔 -->
+      <!-- 選定日期行程＋每週固定行程＋課表＋共同空檔 -->
       <div class="bg-white rounded-3xl p-4 border border-rose-100 soft-shadow space-y-3">
         <div class="flex items-center justify-between gap-2">
           <h3 class="text-sm font-black text-stone-800" id="selectedDateLabel">行程與課表</h3>
@@ -822,19 +822,26 @@
     </div>
   </div>
 
-  <!-- ==================== 彈窗 4：新增行事曆行程 ==================== -->
+  <!-- ==================== 彈窗 4：新增行事曆行程（支援單次 / 每週固定） ==================== -->
   <div id="eventModal" class="fixed inset-0 z-50 bg-black/45 hidden items-end sm:items-center justify-center p-4">
     <div class="bg-white w-full max-w-md rounded-3xl p-5 space-y-3">
       <div class="flex items-center justify-between">
         <h3 class="text-base font-black text-stone-800">🗓️ 新增行事曆行程</h3>
         <button onclick="closeEventModal()" class="text-stone-400 text-lg font-bold">✕</button>
       </div>
-      <input id="evTitleInput" type="text" placeholder="行程名稱（如：信義區吃晚餐）"
+      <input id="evTitleInput" type="text" placeholder="行程名稱（如：信義區吃晚餐、每週羽球）"
         class="w-full text-xs px-3.5 py-2.5 rounded-xl bg-stone-50 border border-stone-200" />
       <div class="flex gap-2">
         <input id="evTimeInput" type="time" value="18:30"
           class="flex-1 text-xs px-3 py-2.5 rounded-xl bg-stone-50 border border-stone-200" />
-        <select id="evOwnerInput" class="flex-1 text-xs px-3 py-2.5 rounded-xl bg-stone-50 border border-stone-200"></select>
+        <select id="evOwnerInput" class="flex-1 text-xs px-3 py-2.5 rounded-xl bg-stone-50 border border-stone-200 font-bold"></select>
+      </div>
+      <div>
+        <label class="text-[11px] font-bold text-stone-500 block mb-1">重複頻率：</label>
+        <select id="evRepeatInput" class="w-full text-xs px-3 py-2.5 rounded-xl bg-stone-50 border border-stone-200 font-bold">
+          <option value="once">單次行程（僅選定日期）</option>
+          <option value="weekly" id="evRepeatWeeklyOpt">每週固定</option>
+        </select>
       </div>
       <button onclick="saveCalendarEvent()" class="w-full py-3 rounded-2xl bg-rose-500 text-white text-xs font-black">新增到行事曆</button>
     </div>
@@ -874,12 +881,23 @@
 
   <script>
     // ==================== 版本號與自動更新檢查 ====================
-    const APP_VERSION = "2026.12.03.4";
+    const APP_VERSION = "2026.12.03.5";
     const SEEN_VERSION_KEY = "ourspace_seen_app_version";
     let pendingRemoteVersion = null;
 
+    function cleanVersionQueryParam() {
+      try {
+        const url = new URL(window.location.href);
+        if (url.searchParams.has("v")) {
+          url.searchParams.delete("v");
+          window.history.replaceState({}, "", url.pathname + (url.search || ""));
+        }
+      } catch (e) {}
+    }
+
     function checkVersionNotice(remoteVersion) {
       if (!remoteVersion || remoteVersion === APP_VERSION) {
+        pendingRemoteVersion = null;
         document.getElementById("updateBanner")?.classList.add("hidden");
         return;
       }
@@ -905,9 +923,9 @@
         localStorage.setItem(SEEN_VERSION_KEY, pendingRemoteVersion);
       }
 
-      const url = new URL(window.location.href);
-      url.searchParams.set("v", pendingRemoteVersion || Date.now());
-      window.location.replace(url.toString());
+      const baseUrl = `${window.location.origin}${window.location.pathname}`;
+      const stamp = pendingRemoteVersion || Date.now();
+      window.location.replace(`${baseUrl}?v=${encodeURIComponent(stamp)}`);
     }
 
     async function checkLivePageVersion() {
@@ -916,11 +934,13 @@
         if (!res.ok) return;
         const htmlText = await res.text();
         const match = htmlText.match(/const\s+APP_VERSION\s*=\s*["']([^"']+)["']/);
-        if (match && match[1] && match[1] !== APP_VERSION) {
+        if (match && match[1]) {
           checkVersionNotice(match[1]);
         }
       } catch (e) {}
     }
+
+    cleanVersionQueryParam();
 
     // ==================== Firebase 雲端即時同步設定 ====================
     const firebaseConfig = {
@@ -1033,6 +1053,9 @@
           { weekday: 5, start: '13:40', end: '15:30', course: '法律倫理與生活', room: 'F607' }
         ]
       },
+      weeklyEvents: [
+        { id: 501, weekday: 5, time: '20:00', title: '每週固定甜蜜視訊', owner: 'our' }
+      ],
       events: [
         { id: 102, date: formatDateOffset(2), time: '19:00', title: '週末看電影＆吃拉麵', owner: 'our' },
         { id: 103, date: formatDateOffset(5), time: '18:00', title: '跟朋友聚餐', owner: 'partner' },
@@ -1067,6 +1090,7 @@
     }
     if (!appState.wishFilter) appState.wishFilter = 'all';
     if (!Array.isArray(appState.wishlist)) appState.wishlist = defaultState.wishlist;
+    if (!Array.isArray(appState.weeklyEvents)) appState.weeklyEvents = defaultState.weeklyEvents;
     if (!Array.isArray(appState.qaQuestions) || !appState.qaQuestions.length) appState.qaQuestions = defaultState.qaQuestions;
     if (typeof appState.qaIndex !== 'number') appState.qaIndex = 0;
     if (!appState.timetables) appState.timetables = defaultState.timetables;
@@ -1181,6 +1205,7 @@
           if (!Array.isArray(appState.memos)) appState.memos = [];
           if (!appState.wishFilter) appState.wishFilter = 'all';
           if (!Array.isArray(appState.wishlist)) appState.wishlist = [];
+          if (!Array.isArray(appState.weeklyEvents)) appState.weeklyEvents = [];
           if (!Array.isArray(appState.qaQuestions) || !appState.qaQuestions.length) {
             appState.qaQuestions = defaultState.qaQuestions;
           }
@@ -2069,7 +2094,7 @@
       saveState(); renderQaSection();
     }
 
-    // ==================== 3. 課表上傳 & 動態年月共同行事曆 ====================
+    // ==================== 3. 課表上傳 & 動態年月共同行事曆（含每週固定行程） ====================
     let currentTtOwner = 'me';
 
     function parseWeekdayToken(tok) {
@@ -2180,6 +2205,10 @@
       return jsDay === 0 ? 7 : jsDay;
     }
 
+    function getWeeklyEventsForWeekday(wd) {
+      return (appState.weeklyEvents || []).filter(w => Number(w.weekday) === Number(wd));
+    }
+
     function changeCalendarMonth(delta) {
       const base = new Date(appState.calYear, appState.calMonth + delta, 1);
       appState.calYear = base.getFullYear();
@@ -2219,11 +2248,11 @@
       const meName = appState.profiles.me.name;
       const ptName = appState.profiles.partner.name;
       document.getElementById('timetableStatsText').textContent =
-        `已匯入：${meName} ${(appState.timetables.me || []).length} 堂 · ${ptName} ${(appState.timetables.partner || []).length} 堂`;
+        `已匯入：${meName} ${(appState.timetables.me || []).length} 堂 · ${ptName} ${(appState.timetables.partner || []).length} 堂 · 每週固定 ${(appState.weeklyEvents || []).length} 項`;
       document.getElementById('calLegend').innerHTML = `
         <span class="flex items-center gap-1"><i class="w-2 h-2 rounded-full bg-sky-500 inline-block"></i>${meName}</span>
         <span class="flex items-center gap-1"><i class="w-2 h-2 rounded-full bg-amber-500 inline-block"></i>${ptName}</span>
-        <span class="flex items-center gap-1"><i class="w-2 h-2 rounded-full bg-rose-500 inline-block"></i>共同約會</span>
+        <span class="flex items-center gap-1"><i class="w-2 h-2 rounded-full bg-rose-500 inline-block"></i>共同約會 / 每週固定</span>
       `;
 
       const grid = document.getElementById('calendarGrid');
@@ -2237,9 +2266,10 @@
         const dateKey = getDateKey(year, monthIndex, d);
         const wd = getWeekdayForDate(year, monthIndex, d);
         const dayEvents = appState.events.filter(e => e.date === dateKey);
-        const hasMe = (appState.timetables.me || []).some(c => c.weekday === wd) || dayEvents.some(e => e.owner === 'me');
-        const hasPt = (appState.timetables.partner || []).some(c => c.weekday === wd) || dayEvents.some(e => e.owner === 'partner');
-        const hasOur = dayEvents.some(e => e.owner === 'our');
+        const weeklyForDay = getWeeklyEventsForWeekday(wd);
+        const hasMe = (appState.timetables.me || []).some(c => c.weekday === wd) || dayEvents.some(e => e.owner === 'me') || weeklyForDay.some(w => w.owner === 'me');
+        const hasPt = (appState.timetables.partner || []).some(c => c.weekday === wd) || dayEvents.some(e => e.owner === 'partner') || weeklyForDay.some(w => w.owner === 'partner');
+        const hasOur = dayEvents.some(e => e.owner === 'our') || weeklyForDay.some(w => w.owner === 'our');
         const isSelected = appState.selectedDateStr === dateKey;
         const isRealToday = dateKey === realTodayStr;
 
@@ -2281,6 +2311,12 @@
       renderCalendar();
     }
 
+    function deleteWeeklyEvent(id) {
+      appState.weeklyEvents = (appState.weeklyEvents || []).filter(w => w.id !== id);
+      saveState();
+      renderCalendar();
+    }
+
     function renderSelectedDayEvents() {
       const dateKey = appState.selectedDateStr || getLocalTodayStr();
       const [y, m, d] = dateKey.split('-').map(Number);
@@ -2291,7 +2327,9 @@
 
       const meClasses = (appState.timetables.me || []).filter(c => c.weekday === wd).map(c => ({ time: `${c.start}~${c.end}`, title: `${c.course}（教室 ${c.room}）`, owner: 'me', isClass: true }));
       const ptClasses = (appState.timetables.partner || []).filter(c => c.weekday === wd).map(c => ({ time: `${c.start}~${c.end}`, title: `${c.course}（教室 ${c.room}）`, owner: 'partner', isClass: true }));
-      const combined = [...meClasses, ...ptClasses, ...appState.events.filter(e => e.date === dateKey)].sort((a, b) => a.time.localeCompare(b.time));
+      const weeklyItems = getWeeklyEventsForWeekday(wd).map(w => ({ ...w, isWeekly: true }));
+      const singleItems = appState.events.filter(e => e.date === dateKey).map(e => ({ ...e, isWeekly: false }));
+      const combined = [...meClasses, ...ptClasses, ...weeklyItems, ...singleItems].sort((a, b) => a.time.localeCompare(b.time));
 
       const freeBadge = document.getElementById('freeTimeBadge');
       if (combined.length === 0) {
@@ -2311,11 +2349,17 @@
       }
 
       listEl.innerHTML = combined.map(e => {
-        const badge = e.owner === 'our' ? '💖 共同約會' : (e.owner === 'me' ? `${meName}${e.isClass ? '課表' : '行程'}` : `${ptName}${e.isClass ? '課表' : '行程'}`);
+        const ownerText = e.owner === 'our' ? '💖 共同約會' : (e.owner === 'me' ? `${meName}${e.isClass ? '課表' : '行程'}` : `${ptName}${e.isClass ? '課表' : '行程'}`);
+        const repeatTag = e.isWeekly ? ' · 🔁 每週固定' : '';
+        const badge = `${ownerText}${repeatTag}`;
         const bg = e.owner === 'our' ? 'bg-rose-50 border-rose-100' : (e.owner === 'me' ? 'bg-sky-50/70 border-sky-100' : 'bg-amber-50/70 border-amber-100');
-        const deleteBtn = e.isClass
-          ? ''
-          : `<button onclick="deleteCalendarEvent(${e.id})" class="px-2 py-1 rounded-lg text-[11px] font-bold text-stone-400 hover:text-red-500 active:scale-95 transition shrink-0">✕ 刪除</button>`;
+
+        let deleteBtn = '';
+        if (!e.isClass) {
+          deleteBtn = e.isWeekly
+            ? `<button onclick="deleteWeeklyEvent(${e.id})" class="px-2 py-1 rounded-lg text-[11px] font-bold text-stone-400 hover:text-red-500 active:scale-95 transition shrink-0">✕ 刪除</button>`
+            : `<button onclick="deleteCalendarEvent(${e.id})" class="px-2 py-1 rounded-lg text-[11px] font-bold text-stone-400 hover:text-red-500 active:scale-95 transition shrink-0">✕ 刪除</button>`;
+        }
 
         return `
           <div class="p-3 rounded-2xl border ${bg} flex items-center justify-between gap-2">
@@ -2330,6 +2374,11 @@
     }
 
     function openEventModal() {
+      const dateKey = appState.selectedDateStr || getLocalTodayStr();
+      const [y, m, d] = dateKey.split('-').map(Number);
+      const wd = getWeekdayForDate(y, m - 1, d);
+      document.getElementById('evRepeatWeeklyOpt').textContent = `每週固定（${WEEKDAY_NAMES[wd]}）`;
+      document.getElementById('evRepeatInput').value = 'once';
       document.getElementById('evOwnerInput').innerHTML = `
         <option value="our">💖 共同約會</option>
         <option value="me">${appState.profiles.me.name} 的行程</option>
@@ -2343,8 +2392,18 @@
       const title = document.getElementById('evTitleInput').value.trim();
       const time = document.getElementById('evTimeInput').value || '18:30';
       const owner = document.getElementById('evOwnerInput').value;
+      const repeatType = document.getElementById('evRepeatInput').value;
       if (!title) return;
-      appState.events.push({ id: Date.now(), date: appState.selectedDateStr || getLocalTodayStr(), time, title, owner });
+
+      const dateKey = appState.selectedDateStr || getLocalTodayStr();
+      if (repeatType === 'weekly') {
+        const [y, m, d] = dateKey.split('-').map(Number);
+        const wd = getWeekdayForDate(y, m - 1, d);
+        if (!Array.isArray(appState.weeklyEvents)) appState.weeklyEvents = [];
+        appState.weeklyEvents.push({ id: Date.now(), weekday: wd, time, title, owner });
+      } else {
+        appState.events.push({ id: Date.now(), date: dateKey, time, title, owner });
+      }
       saveState(); closeEventModal(); document.getElementById('evTitleInput').value = ''; renderCalendar();
     }
 
