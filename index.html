@@ -791,7 +791,7 @@
     </div>
   </div>
 
-  <!-- ==================== 彈窗 2.5：上傳 / 管理排班表（含圖片 OCR 自動辨識） ==================== -->
+  <!-- ==================== 彈窗 2.5：上傳 / 管理排班表（含表格格線切割 OCR） ==================== -->
   <div id="shiftModal" class="fixed inset-0 z-50 bg-black/45 backdrop-blur-xs hidden items-end sm:items-center justify-center p-4">
     <div class="bg-white w-full max-w-md rounded-3xl p-5 space-y-4 shadow-xl max-h-[88vh] overflow-y-auto">
       <div class="flex items-center justify-between">
@@ -813,7 +813,7 @@
       <div class="p-3.5 rounded-2xl bg-gradient-to-br from-purple-50 to-pink-50 border border-purple-200/80 space-y-2.5">
         <div class="flex items-center justify-between">
           <p class="text-xs font-black text-purple-900">📷 方式一：選取班表圖片自動辨識</p>
-          <span class="px-2 py-0.5 rounded-full bg-purple-600 text-white text-[9px] font-black">AI OCR</span>
+          <span class="px-2 py-0.5 rounded-full bg-purple-600 text-white text-[9px] font-black">表格格線切分</span>
         </div>
         <div class="flex items-center gap-2">
           <span class="text-[11px] font-bold text-purple-700 shrink-0">班表姓名：</span>
@@ -826,7 +826,7 @@
         </label>
         <div id="shiftOcrProgressWrap" class="hidden space-y-1.5 pt-1">
           <div class="flex justify-between text-[11px] font-bold text-purple-700">
-            <span id="shiftOcrStatusText">正在載入辨識引擎...</span>
+            <span id="shiftOcrStatusText">正在偵測表格格線...</span>
             <span id="shiftOcrPctText">0%</span>
           </div>
           <div class="w-full h-2 bg-purple-200/70 rounded-full overflow-hidden">
@@ -972,7 +972,7 @@
 
   <script>
     // ==================== 版本號與自動更新檢查 ====================
-    const APP_VERSION = "2026.12.03.7";
+    const APP_VERSION = "2026.12.03.8";
     const SEEN_VERSION_KEY = "ourspace_seen_app_version";
     let pendingRemoteVersion = null;
 
@@ -2196,7 +2196,7 @@
       saveState(); renderQaSection();
     }
 
-    // ==================== 3. 課表上傳 & 排班表上傳（含圖片 OCR） & 動態年月共同行事曆 ====================
+    // ==================== 3. 課表上傳 & 排班表上傳（表格格線切割 OCR） & 動態年月共同行事曆 ====================
     let currentTtOwner = 'me';
     let currentShiftOwner = 'me';
 
@@ -2303,21 +2303,27 @@
       `).join('');
     }
 
-    // ==================== 排班表圖片 OCR 自動辨識 與 文字解析 ====================
+    // ==================== 排班表圖片格線自動切割 ＋ 單格精準 OCR ====================
     function formatShiftCellText(rawCell) {
-      const clean = String(rawCell || '').replace(/\s+/g, '').toUpperCase();
+      let clean = String(rawCell || '')
+        .replace(/[\s|｜\[\]{}()（）「」『』#*,.'"`:;_]/g, '')
+        .toUpperCase();
+
       if (!clean || clean === 'X' || clean === '×' || clean === '休' || clean === '休假' || clean === 'OFF') {
         return '休假';
       }
       if (clean.includes('特休')) return '特休';
       if (clean.includes('公休')) return '公休';
 
-      // 匹配如 B1500-2200, M1600-2230, Z0900-1800, BM1000-2230, 巡1000-1900
-      const timeMatch = clean.match(/^([A-Z\u4e00-\u9fa5]{0,3})(\d{2}):?(\d{2})\s*[-~～]\s*(\d{2}):?(\d{2})$/);
-      if (timeMatch) {
-        const prefix = timeMatch[1];
-        const startStr = `${timeMatch[2]}:${timeMatch[3]}`;
-        const endStr = `${timeMatch[4]}:${timeMatch[5]}`;
+      // 修正 OCR 常見字母數字混淆
+      const m = clean.match(/^([A-Z\u4e00-\u9fa5]{0,3})([0-9OISBZ]{4})[-~～]?([0-9OISBZ]{4})$/);
+      if (m) {
+        const prefix = m[1];
+        const fixDigits = s => s.replace(/O/g, '0').replace(/[IL]/g, '1').replace(/Z/g, '2').replace(/S/g, '5').replace(/B/g, '8');
+        const t1 = fixDigits(m[2]);
+        const t2 = fixDigits(m[3]);
+        const startStr = `${t1.slice(0, 2)}:${t1.slice(2, 4)}`;
+        const endStr = `${t2.slice(0, 2)}:${t2.slice(2, 4)}`;
         let label = '排班';
         if (prefix === 'B') label = '晚班(B)';
         else if (prefix === 'M') label = '中班(M)';
@@ -2329,26 +2335,101 @@
       return rawCell.trim();
     }
 
-    function preprocessShiftImageCanvas(img) {
-      const scale = Math.min(2.2, Math.max(1.2, 1600 / Math.max(img.width, img.height)));
-      const canvas = document.createElement('canvas');
-      canvas.width = Math.round(img.width * scale);
-      canvas.height = Math.round(img.height * scale);
+    function detectTableGridLines(canvas) {
+      const w = canvas.width;
+      const h = canvas.height;
       const ctx = canvas.getContext('2d');
-      ctx.fillStyle = '#FFFFFF';
-      ctx.fillRect(0, 0, canvas.width, canvas.height);
-      ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+      const data = ctx.getImageData(0, 0, w, h).data;
 
-      // 提高對比度與灰階化，增強表格文字與 X 標記辨識率
-      const imgData = ctx.getImageData(0, 0, canvas.width, canvas.height);
-      const data = imgData.data;
-      for (let i = 0; i < data.length; i += 4) {
-        const gray = 0.299 * data[i] + 0.587 * data[i + 1] + 0.114 * data[i + 2];
-        const enhanced = gray > 195 ? 255 : (gray < 95 ? 0 : Math.min(255, Math.max(0, (gray - 128) * 1.35 + 128)));
-        data[i] = data[i + 1] = data[i + 2] = enhanced;
+      const isDark = (x, y) => {
+        const idx = (y * w + x) * 4;
+        const gray = 0.299 * data[idx] + 0.587 * data[idx + 1] + 0.114 * data[idx + 2];
+        return gray < 150;
+      };
+
+      // 1. 偵測水平格線（每列高度約 h/45 以上）
+      const hLines = [];
+      const rowThreshold = w * 0.42;
+      for (let y = 2; y < h - 2; y++) {
+        let darkCount = 0;
+        for (let x = 0; x < w; x++) {
+          if (isDark(x, y)) darkCount++;
+        }
+        if (darkCount >= rowThreshold) {
+          if (hLines.length === 0 || y - hLines[hLines.length - 1] > Math.max(8, h * 0.012)) {
+            hLines.push(y);
+          }
+        }
+      }
+
+      // 2. 偵測垂直格線（排除最左與最右邊緣雜訊）
+      const vLines = [];
+      const colThreshold = h * 0.45;
+      for (let x = 2; x < w - 2; x++) {
+        let darkCount = 0;
+        for (let y = 0; y < h; y++) {
+          if (isDark(x, y)) darkCount++;
+        }
+        if (darkCount >= colThreshold) {
+          if (vLines.length === 0 || x - vLines[vLines.length - 1] > Math.max(18, w * 0.035)) {
+            vLines.push(x);
+          }
+        }
+      }
+
+      return { hLines, vLines };
+    }
+
+    function cropCellToDataUrl(sourceCanvas, x0, y0, x1, y1, scale = 3) {
+      // 內縮邊距，徹底裁掉黑色表格邊框線
+      const padX = Math.max(3, Math.round((x1 - x0) * 0.07));
+      const padY = Math.max(2, Math.round((y1 - y0) * 0.14));
+      const sx = Math.min(sourceCanvas.width - 2, Math.max(0, Math.round(x0 + padX)));
+      const sy = Math.min(sourceCanvas.height - 2, Math.max(0, Math.round(y0 + padY)));
+      const sw = Math.max(4, Math.round(x1 - x0 - padX * 2));
+      const sh = Math.max(4, Math.round(y1 - y0 - padY * 2));
+
+      const cellCanvas = document.createElement('canvas');
+      cellCanvas.width = sw * scale + 24;
+      cellCanvas.height = sh * scale + 16;
+      const ctx = cellCanvas.getContext('2d');
+      ctx.fillStyle = '#FFFFFF';
+      ctx.fillRect(0, 0, cellCanvas.width, cellCanvas.height);
+      ctx.imageSmoothingEnabled = true;
+      ctx.drawImage(sourceCanvas, sx, sy, sw, sh, 12, 8, sw * scale, sh * scale);
+
+      // 去除淺綠/淺粉背景底色，保留深色文字（保留紅色 X 與黑色班別）
+      const imgData = ctx.getImageData(0, 0, cellCanvas.width, cellCanvas.height);
+      const d = imgData.data;
+      let darkPixels = 0;
+      for (let i = 0; i < d.length; i += 4) {
+        const r = d[i], g = d[i + 1], b = d[i + 2];
+        // 偵測深色文字或紅色 'X' (r 明顯大於 g 且 g, b 較低)
+        const isRedInk = (r > 130 && g < 110 && b < 110 && (r - g) > 45);
+        const lum = 0.299 * r + 0.587 * g + 0.114 * b;
+        if (isRedInk || lum < 155) {
+          d[i] = d[i + 1] = d[i + 2] = 0;
+          darkPixels++;
+        } else {
+          d[i] = d[i + 1] = d[i + 2] = 255;
+        }
       }
       ctx.putImageData(imgData, 0, 0);
-      return canvas;
+
+      const isBlank = darkPixels < (cellCanvas.width * cellCanvas.height * 0.004);
+      return { dataUrl: cellCanvas.toDataURL('image/png'), isBlank };
+    }
+
+    function nameSimilarityScore(ocrText, targetName) {
+      const a = String(ocrText || '').replace(/[\s|｜\[\]{}()]/g, '');
+      const b = String(targetName || '').replace(/\s+/g, '');
+      if (!a || !b) return 0;
+      if (a.includes(b)) return 100;
+      let hit = 0;
+      for (const ch of b) {
+        if (a.includes(ch)) hit++;
+      }
+      return hit / b.length;
     }
 
     async function handleShiftImageUpload(event) {
@@ -2361,8 +2442,7 @@
         return;
       }
 
-      const targetNameInput = document.getElementById('shiftOcrTargetName');
-      const targetName = (targetNameInput?.value || '').trim();
+      const targetName = (document.getElementById('shiftOcrTargetName')?.value || '').trim();
       if (targetName) {
         localStorage.setItem(SHIFT_OCR_NAME_STORAGE_KEY, targetName);
       }
@@ -2373,9 +2453,12 @@
       const progBar = document.getElementById('shiftOcrProgressBar');
 
       progWrap.classList.remove('hidden');
-      statusText.textContent = '正在讀取並強化班表畫質...';
-      pctText.textContent = '5%';
-      progBar.style.width = '5%';
+      statusText.textContent = '正在分析表格格線結構...';
+      pctText.textContent = '8%';
+      progBar.style.width = '8%';
+
+      let zhWorker = null;
+      let enWorker = null;
 
       try {
         const imgUrl = await new Promise((resolve, reject) => {
@@ -2392,118 +2475,118 @@
           image.src = imgUrl;
         });
 
-        const processedCanvas = preprocessShiftImageCanvas(img);
+        const srcCanvas = document.createElement('canvas');
+        srcCanvas.width = img.width;
+        srcCanvas.height = img.height;
+        srcCanvas.getContext('2d').drawImage(img, 0, 0);
 
-        const worker = await Tesseract.createWorker(['chi_tra', 'eng'], 1, {
-          logger: m => {
-            if (m.status === 'recognizing text') {
-              const pct = Math.min(98, Math.max(15, Math.round((m.progress || 0) * 100)));
-              statusText.textContent = `正在辨識班表文字與欄位座標...`;
-              pctText.textContent = `${pct}%`;
-              progBar.style.width = `${pct}%`;
-            } else if (m.status) {
-              statusText.textContent = `載入繁中／英文字庫中...`;
-            }
-          }
+        const { hLines, vLines } = detectTableGridLines(srcCanvas);
+
+        if (hLines.length < 6 || vLines.length < 3) {
+          throw new Error('無法偵測完整表格格線，請確認上傳的是清晰的排班表截圖。');
+        }
+
+        statusText.textContent = `偵測到 ${hLines.length - 1} 列 × ${vLines.length - 1} 欄，載入辨識字庫...`;
+        pctText.textContent = '20%';
+        progBar.style.width = '20%';
+
+        // 啟動兩個專用引擎：繁體中文（辨識姓名與特休）＋ 英文數字（精準辨識日期與 B1500-2200 / X）
+        zhWorker = await Tesseract.createWorker('chi_tra', 1);
+        enWorker = await Tesseract.createWorker('eng', 1);
+        await enWorker.setParameters({
+          tessedit_pageseg_mode: Tesseract.PSM.SINGLE_LINE,
+          tessedit_char_whitelist: '0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ/-:X'
         });
 
-        const { data } = await worker.recognize(processedCanvas);
-        await worker.terminate();
+        // 1. 找出表頭姓名列（前 6 列中找出包含目標姓名或最多中文名字的那一列）
+        let bestColIdx = -1;
+        let bestScore = 0;
+        const maxHeaderRow = Math.min(6, hLines.length - 1);
 
+        statusText.textContent = `正在搜尋「${targetName}」所在的直欄...`;
+        pctText.textContent = '32%';
+        progBar.style.width = '32%';
+
+        for (let r = 0; r < maxHeaderRow; r++) {
+          for (let c = 1; c < vLines.length - 1; c++) {
+            const cell = cropCellToDataUrl(srcCanvas, vLines[c], hLines[r], vLines[c + 1], hLines[r + 1], 3);
+            if (cell.isBlank) continue;
+            const res = await zhWorker.recognize(cell.dataUrl);
+            const score = nameSimilarityScore(res.data.text, targetName);
+            if (score > bestScore) {
+              bestScore = score;
+              bestColIdx = c;
+            }
+          }
+          if (bestScore >= 0.6) break;
+        }
+
+        if (bestColIdx === -1 || bestScore < 0.3) {
+          throw new Error(`在表頭找不到「${targetName}」，請確認輸入的姓名與圖片中完全一致！`);
+        }
+
+        // 2. 逐列裁切「第 0 欄（日期）」與「目標人員欄位」進行單行乾淨辨識
+        const results = [];
+        const totalRows = hLines.length - 1;
+
+        for (let r = 0; r < totalRows; r++) {
+          const pct = Math.min(98, Math.round(35 + ((r + 1) / totalRows) * 63));
+          pctText.textContent = `${pct}%`;
+          progBar.style.width = `${pct}%`;
+          statusText.textContent = `正在逐日讀取「${targetName}」班表 (${r + 1}/${totalRows})...`;
+
+          // 辨識第 0 欄日期
+          const dateCell = cropCellToDataUrl(srcCanvas, vLines[0], hLines[r], vLines[1], hLines[r + 1], 3);
+          if (dateCell.isBlank) continue;
+          const dateRes = await enWorker.recognize(dateCell.dataUrl);
+          const dateMatch = String(dateRes.data.text || '').replace(/\s+/g, '').match(/(\d{4}[\/.-]\d{1,2}[\/.-]\d{1,2}|\d{1,2}[\/.-]\d{1,2})/);
+          if (!dateMatch) continue;
+
+          const normDate = normalizeShiftDate(dateMatch[1]);
+          if (!normDate) continue;
+
+          // 辨識目標姓名欄位的班別格
+          const shiftCell = cropCellToDataUrl(srcCanvas, vLines[bestColIdx], hLines[r], vLines[bestColIdx + 1], hLines[r + 1], 3);
+          if (shiftCell.isBlank) {
+            results.push(`${normDate} 休假`);
+            continue;
+          }
+
+          const shiftEnRes = await enWorker.recognize(shiftCell.dataUrl);
+          const enText = String(shiftEnRes.data.text || '').trim();
+
+          // 若英數字引擎無法辨識出班別代碼或 X（例如「特休」、「公休」、「巡」），改用繁中字庫補辨識
+          if (!enText || (!/[0-9]{4}/.test(enText) && !/^X$/i.test(enText.replace(/\s+/g, '')))) {
+            const shiftZhRes = await zhWorker.recognize(shiftCell.dataUrl);
+            const zhClean = String(shiftZhRes.data.text || '').replace(/\s+/g, '');
+            if (zhClean.includes('特休')) {
+              results.push(`${normDate} 特休`);
+            } else if (zhClean.includes('公休')) {
+              results.push(`${normDate} 公休`);
+            } else {
+              results.push(`${normDate} ${formatShiftCellText(enText || zhClean)}`);
+            }
+          } else {
+            results.push(`${normDate} ${formatShiftCellText(enText)}`);
+          }
+        }
+
+        await zhWorker.terminate();
+        await enWorker.terminate();
+        zhWorker = enWorker = null;
+
+        if (!results.length) {
+          throw new Error('未讀取到有效日期列，請確認圖片包含左側日期欄位。');
+        }
+
+        document.getElementById('shiftPasteInput').value = results.join('\n');
         pctText.textContent = '100%';
         progBar.style.width = '100%';
-        statusText.textContent = '座標解析完成，正在比對日期與欄位...';
-
-        const words = (data.words || []).map(w => ({
-          text: String(w.text || '').trim(),
-          x0: w.bbox.x0,
-          x1: w.bbox.x1,
-          y0: w.bbox.y0,
-          y1: w.bbox.y1,
-          cx: (w.bbox.x0 + w.bbox.x1) / 2,
-          cy: (w.bbox.y0 + w.bbox.y1) / 2
-        })).filter(w => w.text.length > 0);
-
-        // 1. 尋找左側日期列 (如 2026/12/01 或 12/01)
-        const dateRows = [];
-        words.forEach(w => {
-          const dm = w.text.match(/(\d{4}[\/.-]\d{1,2}[\/.-]\d{1,2}|\d{1,2}[\/.-]\d{1,2})/);
-          if (dm && w.cx < processedCanvas.width * 0.35) {
-            const norm = normalizeShiftDate(dm[1]);
-            if (norm && !dateRows.some(r => r.date === norm)) {
-              dateRows.push({
-                date: norm,
-                cy: w.cy,
-                rowH: Math.max(18, w.y1 - w.y0)
-              });
-            }
-          }
-        });
-        dateRows.sort((a, b) => a.cy - b.cy);
-
-        if (!dateRows.length) {
-          throw new Error('未在圖片左側辨識出日期欄（如 2026/12/01），請確認截圖包含完整日期與姓名表頭。');
-        }
-
-        // 2. 定位目標姓名欄位 X 軸中心與寬度
-        let targetColCenterX = null;
-        let colHalfWidth = processedCanvas.width * 0.085;
-        const headerMaxY = dateRows[0].cy;
-
-        if (targetName) {
-          const headerWords = words.filter(w => w.cy < headerMaxY);
-          // 先找完整包含目標名字的詞
-          let matchedHeader = headerWords.find(w => w.text.replace(/\s+/g, '').includes(targetName.replace(/\s+/g, '')));
-          // 若名字被拆成單字，找名字其中兩個字並取平均 X
-          if (!matchedHeader && targetName.length >= 2) {
-            const chars = targetName.split('');
-            const charHits = headerWords.filter(w => chars.some(ch => w.text.includes(ch)));
-            if (charHits.length >= 2) {
-              // 群聚 X 座標最接近的字元
-              charHits.sort((a, b) => a.cx - b.cx);
-              for (let i = 0; i < charHits.length - 1; i++) {
-                if (Math.abs(charHits[i + 1].cx - charHits[i].cx) < processedCanvas.width * 0.14) {
-                  targetColCenterX = (charHits[i].cx + charHits[i + 1].cx) / 2;
-                  break;
-                }
-              }
-            } else if (charHits.length === 1) {
-              matchedHeader = charHits[0];
-            }
-          }
-          if (matchedHeader && targetColCenterX === null) {
-            targetColCenterX = matchedHeader.cx;
-          }
-        }
-
-        // 3. 逐日提取該姓名欄位下的班別
-        const parsedLines = [];
-        const avgRowStep = dateRows.length > 1
-          ? (dateRows[dateRows.length - 1].cy - dateRows[0].cy) / (dateRows.length - 1)
-          : 28;
-        const yTolerance = Math.max(10, avgRowStep * 0.45);
-
-        dateRows.forEach(row => {
-          const rowCandidates = words.filter(w => {
-            if (Math.abs(w.cy - row.cy) > yTolerance) return false;
-            if (w.cx < processedCanvas.width * 0.25) return false; // 排除左側日期與星期欄
-            if (targetColCenterX !== null) {
-              return Math.abs(w.cx - targetColCenterX) <= colHalfWidth;
-            }
-            return true;
-          }).sort((a, b) => a.cx - b.cx);
-
-          const cellRaw = rowCandidates.map(c => c.text).join('');
-          const formatted = formatShiftCellText(cellRaw);
-          parsedLines.push(`${row.date} ${formatted}`);
-        });
-
-        document.getElementById('shiftPasteInput').value = parsedLines.join('\n');
-        statusText.textContent = targetColCenterX !== null
-          ? `✅ 已抓取「${targetName}」共 ${parsedLines.length} 天排班，請確認下方內容後按「覆蓋匯入班表」！`
-          : `⚠️ 未精準鎖定「${targetName}」欄位，已列出辨識結果，請檢查後匯入！`;
+        statusText.textContent = `✅ 已精準抓出「${targetName}」共 ${results.length} 天班表！確認無誤後請按「覆蓋匯入班表」`;
       } catch (err) {
-        statusText.textContent = `❌ 辨識失敗：${err.message || '請嘗試裁切更清晰的班表截圖'}`;
+        if (zhWorker) await zhWorker.terminate().catch(() => {});
+        if (enWorker) await enWorker.terminate().catch(() => {});
+        statusText.textContent = `❌ ${err.message || '辨識失敗，請確認圖片清晰度'}`;
       }
     }
 
